@@ -1,0 +1,4029 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#20232b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Thraphy Cafe 3D">
+<meta name="application-name" content="Thraphy Cafe 3D">
+<meta name="msapplication-TileColor" content="#20232b">
+<meta name="msapplication-TileImage" content="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2320232b'/%3E%3Crect x='4' y='4' width='56' height='56' rx='7' fill='%23222e3b' stroke='%23e7c57c' stroke-width='3'/%3E%3Crect x='12' y='11' width='40' height='28' fill='%23c6c3ac'/%3E%3Crect x='16' y='15' width='32' height='20' fill='%2323485c'/%3E%3Ctext x='32' y='54' text-anchor='middle' fill='%23f6da8b' font-family='Courier New,monospace' font-size='10' font-weight='bold'%3E3D%3C/text%3E%3C/svg%3E">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="2004 temalı Three.js 3D retro internet kafe yönetim oyunu — PC, PS2, kantin, tamir, başarımlar, trend grafiği, 8-bit ses/müzik ve PWA.">
+<link rel="icon" id="faviconLink" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2320232b'/%3E%3Crect x='4' y='4' width='56' height='56' rx='7' fill='%23222e3b' stroke='%23e7c57c' stroke-width='3'/%3E%3Crect x='12' y='11' width='40' height='28' fill='%23c6c3ac' stroke='%23444' stroke-width='2'/%3E%3Crect x='16' y='15' width='32' height='20' fill='%2323485c'/%3E%3Crect x='19' y='19' width='6' height='5' fill='%238cba65'/%3E%3Crect x='29' y='24' width='6' height='5' fill='%23e2bd62'/%3E%3Crect x='39' y='19' width='6' height='5' fill='%2391b9d2'/%3E%3Crect x='26' y='39' width='12' height='4' fill='%23aaa895'/%3E%3Crect x='9' y='43' width='46' height='6' fill='%23785039'/%3E%3Ctext x='32' y='57' text-anchor='middle' fill='%23f6da8b' font-family='Courier New,monospace' font-size='9' font-weight='bold'%3E3D%3C/text%3E%3C/svg%3E">
+<title>Thraphy — Internet Cafe 2004 (3D)</title>
+<style>
+  :root {
+    --bg: #171a22;
+    --wall: #637b85;
+    --floor: #b4a28a;
+    --grid: #9f8d78;
+    --gold: #f6da8b;
+    --green: #aaffaa;
+    --btn: #ded4b9;
+    --panel: #2b303a;
+    --glass: rgba(18, 22, 30, 0.84);
+    --border: rgba(231, 197, 124, 0.34);
+    --mono: 'Courier New', Courier, monospace;
+    --sans: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg);
+    color: #fff;
+    font-family: var(--sans);
+    user-select: none;
+  }
+
+  /* 3D Tam Ekran Sahne */
+  #sceneHost {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+    background: radial-gradient(circle at 50% 35%, #2b3744 0%, #161922 75%);
+  }
+
+  #sceneHost canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+    touch-action: none;
+  }
+
+  /* 3D'den 2D'ye Projekte Edilen Balon & Etiket Katmanı */
+  #overlay3d {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .seat-tag-wrap {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+
+  .seat-tag-wrap.hidden {
+    display: none;
+  }
+
+  .speech-bubble {
+    position: relative;
+    max-width: 165px;
+    min-width: 72px;
+    background: #fff9df;
+    border: 1.5px solid #2b2b2b;
+    border-radius: 5px;
+    padding: 3px 7px;
+    color: #181818;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    word-break: break-word;
+  }
+
+  .speech-bubble.drink { background: #dff6ff; }
+  .speech-bubble.food { background: #ffeccb; }
+
+  .speech-bubble::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    transform: translateX(-50%);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid #2b2b2b;
+  }
+
+  .speech-bubble::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -4.5px;
+    transform: translateX(-50%);
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid #fff9df;
+    z-index: 1;
+  }
+
+  .speech-bubble.drink::before { border-top-color: #dff6ff; }
+  .speech-bubble.food::before { border-top-color: #ffeccb; }
+
+  .seat-pill {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+    white-space: nowrap;
+    letter-spacing: 0.2px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+  }
+
+  .seat-pill.empty {
+    background: rgba(24, 28, 36, 0.72);
+    color: #cfd6e0;
+  }
+
+  .seat-pill.busy {
+    background: rgba(22, 42, 34, 0.88);
+    color: #9ff7a3;
+    border-color: rgba(126, 240, 138, 0.45);
+  }
+
+  .seat-pill.broken {
+    background: rgba(165, 24, 24, 0.94);
+    color: #fff;
+    border-color: #ffaaaa;
+    animation: blinkErr 0.85s steps(2, start) infinite;
+  }
+
+  .canteen-tag {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(22, 38, 56, 0.88);
+    color: var(--gold);
+    border: 1px solid rgba(231, 197, 124, 0.55);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    white-space: nowrap;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .float-popup {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+    background: rgba(15, 20, 26, 0.85);
+    border: 1px solid rgba(246, 218, 139, 0.65);
+    color: #7ef08a;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    white-space: nowrap;
+    pointer-events: none;
+    animation: floatUp 1.4s ease-out forwards;
+  }
+
+  .float-popup.repair { color: #75e3ff; border-color: #75e3ff; }
+  .float-popup.warn { color: #ff8b8b; border-color: #ff8b8b; }
+
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translate(-50%, -20%) scale(0.86); }
+    15% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+    100% { opacity: 0; transform: translate(-50%, -220%) scale(0.95); }
+  }
+
+  @keyframes blinkErr {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0.6; }
+  }
+
+  /* Üst İnce HUD Çubuğu */
+  .hud-top {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top));
+    left: calc(10px + env(safe-area-inset-left));
+    right: calc(10px + env(safe-area-inset-right));
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .hud-panel {
+    pointer-events: auto;
+    background: var(--glass);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 11px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+
+  .brand-mini {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--gold);
+    border-right: 1px solid rgba(255, 255, 255, 0.16);
+    padding-right: 10px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--green);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .status-bar::-webkit-scrollbar { display: none; }
+
+  .cam-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .cam-btn {
+    appearance: none;
+    background: rgba(40, 48, 62, 0.9);
+    color: #dbe4ef;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+
+  .cam-btn:hover { background: rgba(65, 78, 100, 0.95); }
+  .cam-btn.active {
+    background: #2c435a;
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .autosave-chip {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: rgba(31, 107, 36, 0.35);
+    border: 1px solid rgba(126, 240, 138, 0.35);
+    color: #a8f5ad;
+    white-space: nowrap;
+  }
+
+  .autosave-chip.off {
+    background: rgba(179, 32, 32, 0.3);
+    border-color: rgba(255, 139, 139, 0.35);
+    color: #ffb0b0;
+  }
+
+  /* Dikey Mobil Uyarı Şeridi */
+  .rotate-banner {
+    display: none;
+    position: fixed;
+    top: calc(52px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 45;
+    background: rgba(34, 46, 59, 0.95);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    align-items: center;
+    gap: 10px;
+    max-width: 94vw;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  .rotate-banner button {
+    appearance: none;
+    background: transparent;
+    border: 1px solid rgba(246, 218, 139, 0.5);
+    color: #fff;
+    border-radius: 4px;
+    padding: 2px 6px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  @media (orientation: portrait) and (max-width: 820px) {
+    .rotate-banner.show { display: flex; }
+  }
+
+  /* Alt Olay Günlüğü + Yatay Dock */
+  .hud-bottom {
+    position: fixed;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: calc(10px + env(safe-area-inset-left));
+    right: calc(10px + env(safe-area-inset-right));
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .log-box {
+    pointer-events: auto;
+    max-width: min(92vw, 900px);
+    background: rgba(16, 20, 28, 0.82);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+    padding: 4px 12px;
+    color: #f3f4f6;
+    font-size: 12px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dock {
+    pointer-events: auto;
+    width: fit-content;
+    max-width: 100%;
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 8px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .dock-sep {
+    width: 1px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.18);
+    margin: 0 2px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    appearance: none;
+    background: var(--btn);
+    color: #181a1f;
+    border: 2px outset #f2ecdc;
+    border-radius: 4px;
+    padding: 6px 9px;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: filter 0.1s ease, transform 0.08s ease;
+  }
+
+  .btn:hover:not(:disabled) { filter: brightness(1.06); }
+  .btn:active:not(:disabled) { border-style: inset; transform: translateY(1px); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .btn-report { background: #d4e4f7; border-color: #eaf2fc; }
+  .btn-badges { background: #fae4ae; border-color: #fff3cf; color: #302206; }
+  .btn-save { background: #d6f0d6; border-color: #ecfaec; }
+  .btn-load { background: #f3e5c3; border-color: #faf3e2; }
+  .btn-danger { background: #f7c5c5; border-color: #fde3e3; }
+  .btn-gold { background: var(--gold); border-color: #fff0be; }
+  .btn-toggle-on { background: #cfe8d5; border-color: #e6f5ea; }
+  .btn-toggle-off { background: #d4d4d8; border-color: #ececef; color: #4f525a; }
+  .btn-music-on { background: #e1d5f8; border-color: #f1ebfc; color: #2b1d47; }
+  .btn-install { background: #dbeafe; border-color: #eff6ff; color: #17345f; }
+  .btn-install.ready {
+    background: var(--gold);
+    border-color: #fff2c2;
+    color: #261d08;
+    animation: pulseInstall 1.6s ease-in-out infinite;
+  }
+
+  @keyframes pulseInstall {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.1); }
+  }
+
+  .vol-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #141821;
+    border: 1px solid #394254;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #d6dde6;
+    flex-shrink: 0;
+  }
+
+  .vol-box input[type="range"] {
+    width: 68px;
+    accent-color: #e7c57c;
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: #b32020;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .badge.blue { background: #1d5d8c; }
+  .badge.amber { background: #b86b00; }
+  .badge.green { background: #1f6b24; }
+
+  /* Açılır Ayarlar Menüsü */
+  .settings-popover {
+    position: fixed;
+    right: calc(10px + env(safe-area-inset-right));
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    z-index: 60;
+    width: 268px;
+    background: rgba(20, 24, 33, 0.96);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    padding: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .settings-popover.open { display: flex; }
+
+  .settings-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    padding-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  /* Rozet Bildirim Şeridi (Toast) */
+  .toast-root {
+    position: fixed;
+    top: calc(54px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1200;
+    width: min(92vw, 390px);
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .badge-toast {
+    width: 100%;
+    background: #1d2330;
+    color: #fff;
+    border: 2px solid #e7c57c;
+    border-radius: 6px;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    pointer-events: auto;
+    cursor: pointer;
+    animation: toastDrop 0.25s ease-out;
+  }
+
+  @keyframes toastDrop {
+    from { opacity: 0; transform: translateY(-16px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .toast-kicker {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .toast-title { font-size: 14px; font-weight: 700; color: #fff; margin: 1px 0; }
+  .toast-desc { font-size: 11.5px; color: #c8d2e0; }
+
+  /* Modal Pencereleri */
+  .modal-root {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    pointer-events: none;
+  }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 12, 18, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    pointer-events: auto;
+    overflow-y: auto;
+  }
+
+  .modal-window {
+    background: #ece9d8;
+    color: #1c1c1c;
+    border: 3px solid #3b5998;
+    border-radius: 6px;
+    width: 100%;
+    max-width: 760px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+  }
+
+  .modal-window.narrow { max-width: 460px; }
+
+  .modal-window.dark {
+    background: #20232b;
+    color: #fff;
+    border-color: #e7c57c;
+    max-width: 720px;
+  }
+
+  .modal-titlebar {
+    background: linear-gradient(90deg, #1f3c73, #3a68ad);
+    color: #fff;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .modal-window.dark .modal-titlebar {
+    background: #222e3b;
+    color: var(--gold);
+    font-family: var(--mono);
+  }
+
+  .modal-close {
+    appearance: none;
+    background: #c94a38;
+    color: #fff;
+    border: 1px solid #f5b3a9;
+    border-radius: 3px;
+    width: 26px;
+    height: 24px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .modal-body {
+    padding: 12px;
+    overflow-y: auto;
+    flex: 1 1 auto;
+  }
+
+  .cols-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .group-box {
+    border: 1px solid #b5b19d;
+    background: #f6f4ea;
+    border-radius: 4px;
+    padding: 8px;
+  }
+
+  .group-title {
+    font-weight: 700;
+    font-size: 13px;
+    margin: 0 0 8px;
+    color: #1f3c73;
+    border-bottom: 1px solid #d7d3c2;
+    padding-bottom: 4px;
+  }
+
+  .list-stack { display: flex; flex-direction: column; gap: 5px; }
+
+  .item-btn {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    background: #e3e0d1;
+    border: 2px outset #f8f6ec;
+    border-radius: 3px;
+    color: #1a1a1a;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .item-btn:hover:not(:disabled) { background: #ebe8da; }
+  .item-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .stock-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    border-bottom: 1px dashed #d7d3c2;
+    font-size: 12.5px;
+  }
+
+  .stock-row:last-child { border-bottom: none; }
+  .stock-label { font-weight: 700; }
+  .stock-ok { color: #1f6b24; }
+  .stock-low { color: #b86b00; }
+  .stock-zero { color: #b32020; }
+
+  .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .modal-msg { text-align: center; font-size: 15px; font-weight: 600; margin: 6px 0 10px; }
+  .modal-sub { text-align: center; font-size: 13px; font-weight: 700; margin: 0 0 10px; }
+
+  .pwa-steps { margin: 8px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.5; }
+  .pwa-note {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: #fff8df;
+    border: 1px solid #d7c07b;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #3d3012;
+  }
+
+  /* Başarımlar (Rozetler) */
+  .badges-summary {
+    background: var(--panel);
+    border: 1px solid #3f4756;
+    border-radius: 5px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  .badges-summary-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--gold);
+  }
+
+  .overall-track { height: 12px; background: #181b22; border: 1px solid #3c4454; border-radius: 3px; overflow: hidden; }
+  .overall-fill { height: 100%; background: linear-gradient(90deg, #d89b2d, #f6da8b); transition: width 0.25s ease; }
+
+  .filter-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .filter-pill {
+    appearance: none;
+    background: #1c2028;
+    color: #c6d0de;
+    border: 1px solid #3f4756;
+    border-radius: 4px;
+    padding: 5px 9px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .filter-pill.active { background: #334054; border-color: var(--gold); color: var(--gold); }
+
+  .badges-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .badge-card {
+    background: #272d38;
+    border: 1px solid #6b5b34;
+    border-radius: 5px;
+    padding: 9px 10px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .badge-card.unlocked { border-color: #e7c57c; box-shadow: inset 0 0 0 1px rgba(246, 218, 139, 0.22); }
+  .badge-card.locked { background: #1b1f27; border-color: #323845; opacity: 0.85; }
+
+  .badge-medal {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    background: #181b22;
+    border: 2px solid #495264;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .badge-card.unlocked .badge-medal { border-color: #e7c57c; background: #202938; }
+  .badge-medal svg { width: 26px; height: 26px; shape-rendering: crispEdges; }
+  .badge-info { flex: 1 1 auto; min-width: 0; }
+  .badge-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .badge-title { font-weight: 700; font-size: 13px; color: var(--gold); }
+  .badge-card.locked .badge-title { color: #b4becc; }
+  .badge-cat { font-family: var(--mono); font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #333b4a; color: #d6dde6; white-space: nowrap; }
+  .badge-desc { font-size: 11.5px; color: #cfd7e3; margin: 3px 0 5px; line-height: 1.3; }
+  .badge-meta { font-family: var(--mono); font-size: 10.5px; color: #7ef08a; }
+  .badge-progress { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10.5px; color: #aeb8c7; }
+  .badge-progress-track { flex: 1 1 auto; height: 6px; background: #12151b; border-radius: 3px; overflow: hidden; }
+  .badge-progress-fill { height: 100%; background: #5c9ce6; }
+
+  /* Rapor Modal */
+  .report-header { text-align: center; font-family: var(--mono); margin-bottom: 10px; }
+  .report-header h3 { margin: 0 0 4px; color: var(--gold); font-size: 18px; }
+  .report-box { background: var(--panel); border: 1px solid #3f4756; border-radius: 5px; padding: 10px; }
+  .report-box h4 { margin: 0 0 8px; font-family: var(--mono); font-size: 13px; border-bottom: 1px solid #444d5d; padding-bottom: 4px; }
+  .report-box.inc h4 { color: #7ef08a; }
+  .report-box.exp h4 { color: #ff8b8b; }
+  .rep-row { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12px; padding: 3px 0; }
+  .rep-row.total { border-top: 1px solid #4a5364; margin-top: 4px; padding-top: 6px; font-weight: 700; font-size: 13px; }
+  .report-box.inc .rep-val { color: #7ef08a; }
+  .report-box.exp .rep-val { color: #ff8b8b; }
+
+  .rep-chart { margin-top: 10px; background: #181b22; border: 1px solid #3c4352; border-radius: 4px; padding: 10px 12px; font-family: var(--mono); font-size: 12px; }
+  .bar-row { display: grid; grid-template-columns: 50px 1fr 72px; align-items: center; gap: 8px; margin: 5px 0; }
+  .bar-track { height: 16px; background: #232833; border-radius: 2px; overflow: hidden; }
+  .bar-fill-inc { height: 100%; background: #4caf50; }
+  .bar-fill-exp { height: 100%; background: #e05252; }
+
+  .trend-section { margin-top: 10px; background: #181b22; border: 1px solid #3c4352; border-radius: 5px; padding: 10px 12px; }
+  .trend-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+  .trend-title { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--gold); }
+  .trend-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .trend-tab { appearance: none; background: #232936; color: #c6d0de; border: 1px solid #3c4557; border-radius: 3px; padding: 4px 8px; font-family: var(--mono); font-size: 11px; font-weight: 700; cursor: pointer; }
+  .trend-tab.active { background: #334054; border-color: var(--gold); color: var(--gold); }
+  .trend-canvas-wrap { position: relative; width: 100%; }
+  .trend-canvas { width: 100%; height: 185px; display: block; background: #131720; border: 1px solid #2b3242; border-radius: 4px; cursor: crosshair; touch-action: pan-y; }
+  .trend-readout { margin-top: 6px; min-height: 18px; font-family: var(--mono); font-size: 11.5px; color: #d6dde6; text-align: center; }
+
+  .rep-summary { margin-top: 10px; background: var(--panel); border-radius: 5px; padding: 10px; text-align: center; font-family: var(--mono); }
+  .rep-net { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .rep-meta { font-size: 12px; color: #d6dde6; margin: 2px 0; }
+  .rep-nav { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 10px; font-family: var(--mono); font-size: 12px; }
+
+  .mini-canvas {
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    aspect-ratio: 380 / 260;
+    background: #172b24;
+    border: 2px solid #394d44;
+    border-radius: 4px;
+    display: block;
+    margin: 0 auto;
+    touch-action: manipulation;
+    cursor: crosshair;
+  }
+
+  /* WebGL Hata Yedeği */
+  .webgl-fallback {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: #1b2029;
+    z-index: 200;
+  }
+
+  .webgl-card {
+    max-width: 520px;
+    background: #242b38;
+    border: 2px solid var(--gold);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .webgl-card h2 { color: var(--gold); font-family: var(--mono); margin: 0 0 10px; }
+  .webgl-card p { color: #d6dde6; font-size: 14px; line-height: 1.5; margin: 0; }
+
+  /* PWA Kurulum Penceresi */
+  .install-status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .install-stat {
+    background: #f6f4ea;
+    border: 1px solid #b5b19d;
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .install-stat strong { color: #1f3c73; font-family: var(--mono); }
+  .install-chip {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .install-chip.ok { background: #d6f0d6; color: #1a5c20; }
+  .install-chip.warn { background: #fce7be; color: #7c4a03; }
+  .install-chip.info { background: #dbeafe; color: #17345f; }
+
+  .install-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 10px 0 8px;
+  }
+
+  .install-tab {
+    appearance: none;
+    flex: 1 1 auto;
+    background: #e3e0d1;
+    color: #262930;
+    border: 2px outset #f8f6ec;
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .install-tab.active {
+    background: #1f3c73;
+    color: #fff;
+    border-color: #3a68ad;
+    border-style: inset;
+  }
+
+  .install-panel {
+    background: #f6f4ea;
+    border: 1px solid #b5b19d;
+    border-radius: 4px;
+    padding: 10px;
+  }
+
+  .pwa-pkg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .pwa-pkg-btn {
+    padding: 7px 8px;
+    font-size: 11.5px;
+    text-align: center;
+  }
+
+  @media (max-width: 820px) {
+    .brand-mini { display: none; }
+    .cam-btn { padding: 4px 6px; font-size: 10px; }
+    .status-bar { font-size: 11px; gap: 7px; }
+    .hud-panel { padding: 5px 8px; gap: 7px; }
+    .btn { padding: 5px 7px; font-size: 11px; }
+    .cols-2, .badges-grid, .install-status-grid, .pwa-pkg-grid { grid-template-columns: 1fr; }
+    .autosave-chip { display: none; }
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="sceneHost"></div>
+<div id="overlay3d"></div>
+
+<!-- Üst Yatay Bilgi & Kamera Çubuğu -->
+<div class="hud-top">
+  <div class="hud-panel" style="min-width:0; flex: 0 1 auto;">
+    <span class="brand-mini">THRAPHY 3D • 2004</span>
+    <div id="statusBar" class="status-bar"></div>
+  </div>
+  <div class="hud-panel" style="flex-shrink:0;">
+    <div class="cam-bar" role="group" aria-label="Kamera Açıları">
+      <button class="cam-btn active" data-cam="overview">Genel</button>
+      <button class="cam-btn" data-cam="pc">PC Sırası</button>
+      <button class="cam-btn" data-cam="ps2">PS2 / Ön</button>
+      <button class="cam-btn" data-cam="canteen">Kantin</button>
+    </div>
+    <span id="autoSaveChip" class="autosave-chip"></span>
+  </div>
+</div>
+
+<!-- Dikey Mobil Uyarı Şeridi -->
+<div id="rotateBanner" class="rotate-banner show">
+  <span>En iyi 3D deneyim için cihazını yatay çevir</span>
+  <button id="btnDismissRotate" type="button" aria-label="Kapat">×</button>
+</div>
+
+<!-- Alt Yatay Olay Günlüğü & Kontrol Dock'u -->
+<div class="hud-bottom">
+  <div id="logBox" class="log-box">2004 yılı. Kafen açıldı!</div>
+  <div class="dock">
+    <button class="btn" id="btnShop">Oyun CD marketi</button>
+    <button class="btn" id="btnHardware">Donanım marketi</button>
+    <button class="btn" id="btnAnswer">Cevap ver</button>
+    <button class="btn" id="btnServe">Sipariş</button>
+    <button class="btn" id="btnCanteen">Kantin deposu</button>
+    <button class="btn" id="btnRepair">Tamir et</button>
+    <button class="btn" id="btnPlay">Mini oyun</button>
+    <div class="dock-sep"></div>
+    <button class="btn btn-report" id="btnReport">Rapor</button>
+    <button class="btn btn-badges" id="btnBadges">Başarımlar (0/16)</button>
+    <div class="dock-sep"></div>
+    <button class="btn btn-toggle-on" id="btnToggleSound">Ses: Açık</button>
+    <button class="btn btn-toggle-off" id="btnToggleMusic">Müzik: Kapalı</button>
+    <label class="vol-box" for="musicVol">
+      <span aria-hidden="true">♪</span>
+      <input type="range" id="musicVol" min="0" max="100" step="5" value="45" aria-label="Müzik sesi">
+      <span id="musicVolLbl">45%</span>
+    </label>
+    <button class="btn btn-install" id="btnInstall">Yükle</button>
+    <button class="btn btn-gold" id="btnSettings">Kayıt / Ayar</button>
+  </div>
+</div>
+
+<!-- Açılır Kayıt / Ayar Menüsü -->
+<div id="settingsPopover" class="settings-popover" aria-label="Kayıt ve Ayarlar">
+  <div class="settings-title">
+    <span>KAYIT &amp; AYARLAR</span>
+    <button id="btnCloseSettings" type="button" style="background:none;border:none;color:#fff;cursor:pointer;font-weight:700;">×</button>
+  </div>
+  <div class="settings-grid">
+    <button class="btn btn-save" id="btnSave">Kaydet (JSON)</button>
+    <button class="btn btn-load" id="btnLoad">Yükle (JSON)</button>
+    <button class="btn btn-toggle-on" id="btnToggleAutoSave" style="grid-column: span 2;">Oto-kayıt: Açık</button>
+    <button class="btn btn-danger" id="btnRestart" style="grid-column: span 2;">Yeniden başlat</button>
+  </div>
+  <div style="font-family:var(--mono);font-size:10px;color:#aeb8c7;text-align:center;">
+    Sürükle: Döndür • Tekerlek: Yakınlaş • WASD / Ok: Kaydır
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+<div id="toastRoot" class="toast-root" aria-live="polite"></div>
+<div id="modalRoot" class="modal-root"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+(() => {
+  'use strict';
+
+  const AUTO_SAVE_KEY = 'thraphy_cafe_2004_autosave_v1';
+  const PREFS_KEY = 'thraphy_cafe_2004_prefs_v1';
+
+  const CATALOG = {
+    'Counter-Strike 1.6': ['PC', 120],
+    'GTA Vice City': ['PC', 150],
+    'Age of Empires II': ['PC', 100],
+    'PES 4': ['PS2', 140],
+    'FIFA 2005': ['PS2', 130],
+    'Tekken 5': ['PS2', 180],
+    'Half-Life 2': ['PC', 200],
+    'World of Warcraft': ['PC', 220],
+    'Need for Speed: Underground 2': ['PC', 170],
+    'Doom 3': ['PC', 180],
+    'Far Cry': ['PC', 160],
+    'Counter-Strike: Source': ['PC', 160],
+    'The Sims 2': ['PC', 150],
+    'Unreal Tournament 2004': ['PC', 140],
+    'Rome: Total War': ['PC', 160],
+    'GTA San Andreas': ['PS2', 220],
+    'Metal Gear Solid 3': ['PS2', 190],
+    'Burnout 3: Takedown': ['PS2', 160],
+    'Def Jam: Fight for NY': ['PS2', 170],
+    'SmackDown! vs. Raw': ['PS2', 160],
+    'Ratchet & Clank 3': ['PS2', 150],
+    'Prince of Persia: Warrior Within': ['PS2', 170],
+    'Star Wars: Battlefront': ['PS2', 160],
+    'Jak 3': ['PS2', 150],
+  };
+
+  const MENU = {
+    'Su': 4, 'Çay': 5, 'Ayran': 6, 'Gazoz': 7, 'Kola': 9,
+    'Bisküvi': 6, 'Simit': 7, 'Cips': 10, 'Tost': 15, 'Hamburger': 22,
+  };
+
+  const DRINKS = new Set(['Su', 'Çay', 'Ayran', 'Gazoz', 'Kola']);
+
+  const WHOLESALE = {
+    'Su': [10, 18], 'Çay': [10, 20], 'Ayran': [10, 28], 'Gazoz': [10, 35], 'Kola': [10, 45],
+    'Bisküvi': [8, 24], 'Simit': [8, 28], 'Cips': [8, 44], 'Tost': [6, 48], 'Hamburger': [6, 72],
+  };
+
+  const UPGRADES = {
+    PC: {
+      1: ['Standart', 0],
+      2: ['RAM + FX 5200', 140],
+      3: ['LCD + Radeon 9800', 240],
+    },
+    PS2: {
+      1: ['Standart', 0],
+      2: ['2. Kol + MemCard', 150],
+      3: ['Slim + Büyük TV', 250],
+    },
+  };
+
+  const VALID_QUESTIONS = ['Biraz daha süre?', 'Oyun çok kasıyor!', 'Yeni CD alır mısın?'];
+  const CUSTOMER_NAMES = ['Ali', 'Efe', 'Mert', 'Deniz', 'Ece', 'Can', 'Berk'];
+  const SHIRT_COLORS = ['#a83f40', '#426da0', '#638747', '#a77c38'];
+  const PC_ISSUES = ['Mavi ekran!', 'Sistem kilitlendi!', 'Kablo koptu!', 'Fan arızası!'];
+  const PS2_ISSUES = ['Disk okumuyor!', 'Kol bozuldu!', 'Aşırı ısındı!'];
+
+  const QUESTION_OPTIONS = {
+    'Biraz daha süre?': ['Tabii, 5 saniye hediye!', 'Maalesef, süre dolunca kalkmalısın.'],
+    'Oyun çok kasıyor!': ['Ayarları düzeltiyorum.', 'Şimdilik böyle idare et.'],
+    'Yeni CD alır mısın?': ['Markete bakacağım.', 'Şimdilik bütçem yok.'],
+  };
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const els = {
+    sceneHost: document.getElementById('sceneHost'),
+    overlay3d: document.getElementById('overlay3d'),
+    statusBar: document.getElementById('statusBar'),
+    autoSaveChip: document.getElementById('autoSaveChip'),
+    logBox: document.getElementById('logBox'),
+    toastRoot: document.getElementById('toastRoot'),
+    modalRoot: document.getElementById('modalRoot'),
+    fileInput: document.getElementById('fileInput'),
+    btnAnswer: document.getElementById('btnAnswer'),
+    btnServe: document.getElementById('btnServe'),
+    btnCanteen: document.getElementById('btnCanteen'),
+    btnRepair: document.getElementById('btnRepair'),
+    btnBadges: document.getElementById('btnBadges'),
+    btnToggleSound: document.getElementById('btnToggleSound'),
+    btnToggleAutoSave: document.getElementById('btnToggleAutoSave'),
+    btnToggleMusic: document.getElementById('btnToggleMusic'),
+    musicVol: document.getElementById('musicVol'),
+    musicVolLbl: document.getElementById('musicVolLbl'),
+    btnInstall: document.getElementById('btnInstall'),
+    settingsPopover: document.getElementById('settingsPopover'),
+    rotateBanner: document.getElementById('rotateBanner'),
+  };
+
+  /* -------------------- SES & CHIPTUNE MÜZİK MOTORU -------------------- */
+  const AudioHub = (() => {
+    let ctx = null;
+    let unlocked = false;
+    let noiseBuffer = null;
+
+    function ensureCtx() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!ctx) {
+        try { ctx = new AudioCtx(); } catch { return null; }
+      }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+
+    function getNoiseBuffer(ac) {
+      if (noiseBuffer) return noiseBuffer;
+      const len = Math.floor(ac.sampleRate * 0.08);
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      noiseBuffer = buf;
+      return buf;
+    }
+
+    return {
+      isUnlocked: () => unlocked,
+      ensureCtx,
+      getNoiseBuffer,
+      unlock() { unlocked = true; ensureCtx(); },
+    };
+  })();
+
+  const SoundFX = (() => {
+    let enabled = true;
+
+    function tone(ac, freq, startOffset, duration, type = 'square', vol = 0.055, slideTo = null) {
+      const now = ac.currentTime + startOffset;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo != null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    const PATTERNS = {
+      click(ac) { tone(ac, 520, 0, 0.05, 'square', 0.04, 620); },
+      arrive(ac) { tone(ac, 523.25, 0, 0.07, 'square', 0.045); tone(ac, 659.25, 0.075, 0.09, 'square', 0.045); },
+      pay(ac) { tone(ac, 987.77, 0, 0.06, 'square', 0.05); tone(ac, 1318.51, 0.06, 0.16, 'square', 0.05); },
+      buy(ac) { tone(ac, 440, 0, 0.06, 'square', 0.05); tone(ac, 587.33, 0.06, 0.06, 'square', 0.05); tone(ac, 880, 0.12, 0.11, 'triangle', 0.06); },
+      order(ac) { tone(ac, 698.46, 0, 0.06, 'triangle', 0.06); tone(ac, 880, 0.07, 0.08, 'triangle', 0.06); },
+      question(ac) { tone(ac, 440, 0, 0.07, 'square', 0.045, 520); tone(ac, 659.25, 0.09, 0.1, 'square', 0.045, 740); },
+      serve(ac) { tone(ac, 523.25, 0, 0.06, 'square', 0.05); tone(ac, 659.25, 0.06, 0.06, 'square', 0.05); tone(ac, 783.99, 0.12, 0.06, 'square', 0.05); tone(ac, 1046.5, 0.18, 0.14, 'square', 0.05); },
+      replyGood(ac) { tone(ac, 587.33, 0, 0.07, 'triangle', 0.06); tone(ac, 880, 0.08, 0.11, 'triangle', 0.06); },
+      replyBad(ac) { tone(ac, 311.13, 0, 0.1, 'sawtooth', 0.04, 240); tone(ac, 233.08, 0.11, 0.14, 'sawtooth', 0.04, 180); },
+      broken(ac) { tone(ac, 480, 0, 0.1, 'sawtooth', 0.055, 220); tone(ac, 260, 0.12, 0.14, 'square', 0.055, 110); },
+      repairTap(ac) { tone(ac, 360, 0, 0.05, 'square', 0.05, 500); },
+      repairDone(ac) { tone(ac, 440, 0, 0.06, 'square', 0.05); tone(ac, 554.37, 0.06, 0.06, 'square', 0.05); tone(ac, 659.25, 0.12, 0.06, 'square', 0.05); tone(ac, 880, 0.18, 0.16, 'triangle', 0.065); },
+      dayEnd(ac) { tone(ac, 523.25, 0, 0.09, 'square', 0.05); tone(ac, 659.25, 0.09, 0.09, 'square', 0.05); tone(ac, 783.99, 0.18, 0.09, 'square', 0.05); tone(ac, 1046.5, 0.27, 0.24, 'triangle', 0.065); },
+      badge(ac) { tone(ac, 523.25, 0, 0.07, 'square', 0.045); tone(ac, 659.25, 0.07, 0.07, 'square', 0.045); tone(ac, 783.99, 0.14, 0.07, 'square', 0.048); tone(ac, 1046.5, 0.21, 0.22, 'triangle', 0.07); tone(ac, 1318.51, 0.28, 0.22, 'triangle', 0.055); },
+      bankrupt(ac) { tone(ac, 392, 0, 0.14, 'sawtooth', 0.05, 349); tone(ac, 349, 0.16, 0.14, 'sawtooth', 0.05, 311); tone(ac, 293.66, 0.32, 0.14, 'sawtooth', 0.05, 261); tone(ac, 220, 0.48, 0.32, 'square', 0.05, 130); },
+      hit(ac) { tone(ac, 760, 0, 0.05, 'square', 0.05, 1280); },
+      miniEnd(ac) { tone(ac, 659.25, 0, 0.08, 'square', 0.05); tone(ac, 523.25, 0.09, 0.08, 'square', 0.05); tone(ac, 783.99, 0.18, 0.16, 'triangle', 0.06); },
+      save(ac) { tone(ac, 659.25, 0, 0.06, 'triangle', 0.055); tone(ac, 987.77, 0.07, 0.1, 'triangle', 0.055); },
+      load(ac) { tone(ac, 440, 0, 0.06, 'triangle', 0.055); tone(ac, 554.37, 0.06, 0.06, 'triangle', 0.055); tone(ac, 659.25, 0.12, 0.11, 'triangle', 0.055); },
+      error(ac) { tone(ac, 190, 0, 0.12, 'sawtooth', 0.045, 130); },
+    };
+
+    return {
+      isEnabled: () => enabled,
+      setEnabled(val) {
+        enabled = Boolean(val);
+        if (enabled && AudioHub.isUnlocked()) AudioHub.ensureCtx();
+      },
+      play(name, fromGesture = false) {
+        if (!enabled) return;
+        const fn = PATTERNS[name];
+        if (!fn) return;
+        if (fromGesture) AudioHub.unlock();
+        if (!AudioHub.isUnlocked()) return;
+        const ac = AudioHub.ensureCtx();
+        if (!ac) return;
+        try { fn(ac); } catch {}
+      },
+    };
+  })();
+
+  const ChiptuneMusic = (() => {
+    let enabled = false;
+    let volume = 45;
+    let timerId = null;
+    let step = 0;
+    let nextNoteTime = 0;
+    let busGain = null;
+    let leadFilter = null;
+    let activeAc = null;
+
+    const STEP_DUR = 60 / 124 / 2;
+    const LOOKAHEAD = 0.22;
+
+    const MELODY = [
+      76, 0, 79, 0, 76, 74, 72, 0, 74, 0, 79, 0, 74, 71, 67, 0,
+      72, 0, 76, 0, 74, 72, 69, 0, 69, 0, 72, 0, 77, 0, 76, 74,
+      76, 0, 79, 0, 81, 0, 79, 0, 79, 0, 76, 0, 71, 0, 76, 74,
+      72, 0, 69, 0, 72, 74, 76, 0, 74, 0, 79, 77, 76, 74, 71, 0,
+    ];
+    const ARPS = [
+      [60, 64, 67, 72], [55, 59, 62, 67], [57, 60, 64, 69], [53, 57, 60, 65],
+      [60, 64, 67, 72], [52, 55, 59, 64], [53, 57, 60, 65], [55, 59, 62, 65],
+    ];
+    const BASS = [
+      [36, 48, 43, 48], [43, 55, 50, 55], [45, 57, 52, 57], [41, 53, 48, 53],
+      [36, 48, 43, 48], [40, 52, 47, 52], [41, 53, 48, 53], [43, 55, 50, 53],
+    ];
+
+    const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const targetGain = () => (volume / 100) * 0.28;
+
+    function ensureBus(ac) {
+      if (busGain && activeAc === ac) return;
+      activeAc = ac;
+      busGain = ac.createGain();
+      busGain.gain.value = targetGain();
+      leadFilter = ac.createBiquadFilter();
+      leadFilter.type = 'lowpass';
+      leadFilter.frequency.value = 2200;
+      leadFilter.Q.value = 0.7;
+      leadFilter.connect(busGain);
+      busGain.connect(ac.destination);
+    }
+
+    function playChipNote(ac, dest, midi, startTime, dur, type, peak) {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(midiToFreq(midi), startTime);
+      g.gain.setValueAtTime(0.0001, startTime);
+      g.gain.linearRampToValueAtTime(peak, startTime + 0.012);
+      g.gain.setValueAtTime(peak * 0.85, startTime + Math.max(0.02, dur * 0.65));
+      g.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(startTime);
+      osc.stop(startTime + dur + 0.02);
+    }
+
+    function playKick(ac, startTime) {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(135, startTime);
+      osc.frequency.exponentialRampToValueAtTime(42, startTime + 0.085);
+      g.gain.setValueAtTime(0.0001, startTime);
+      g.gain.linearRampToValueAtTime(0.26, startTime + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.11);
+      osc.connect(g);
+      g.connect(busGain);
+      osc.start(startTime);
+      osc.stop(startTime + 0.12);
+    }
+
+    function playHat(ac, startTime) {
+      const src = ac.createBufferSource();
+      src.buffer = AudioHub.getNoiseBuffer(ac);
+      const hp = ac.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 6200;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.075, startTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.032);
+      src.connect(hp);
+      hp.connect(g);
+      g.connect(busGain);
+      src.start(startTime);
+      src.stop(startTime + 0.04);
+    }
+
+    function scheduleStep(sIdx, t) {
+      const bar = Math.floor(sIdx / 8);
+      const inBar = sIdx % 8;
+      const note = MELODY[sIdx];
+      if (note > 0) {
+        const sustain = MELODY[(sIdx + 1) % 64] === 0;
+        playChipNote(activeAc, leadFilter, note, t, sustain ? STEP_DUR * 1.72 : STEP_DUR * 0.86, 'square', 0.25);
+      }
+      playChipNote(activeAc, leadFilter, ARPS[bar][inBar % 4], t, STEP_DUR * 0.7, 'square', 0.095);
+      if (inBar % 2 === 0) playChipNote(activeAc, busGain, BASS[bar][inBar / 2], t, STEP_DUR * 1.35, 'triangle', 0.34);
+      if (inBar % 4 === 0) playKick(activeAc, t);
+      if (inBar % 2 === 1) playHat(activeAc, t);
+    }
+
+    function tickScheduler() {
+      if (!activeAc || !enabled || document.hidden || state.over) { stop(); return; }
+      if (nextNoteTime < activeAc.currentTime - 0.1) nextNoteTime = activeAc.currentTime + 0.05;
+      while (nextNoteTime < activeAc.currentTime + LOOKAHEAD) {
+        scheduleStep(step, nextNoteTime);
+        nextNoteTime += STEP_DUR;
+        step = (step + 1) % 64;
+      }
+    }
+
+    function start() {
+      if (!enabled || !AudioHub.isUnlocked() || document.hidden || state.over) return;
+      const ac = AudioHub.ensureCtx();
+      if (!ac) return;
+      ensureBus(ac);
+      busGain.gain.cancelScheduledValues(ac.currentTime);
+      busGain.gain.setTargetAtTime(targetGain(), ac.currentTime, 0.04);
+      if (timerId !== null) return;
+      nextNoteTime = ac.currentTime + 0.05;
+      timerId = setInterval(tickScheduler, 85);
+    }
+
+    function stop() {
+      if (timerId !== null) { clearInterval(timerId); timerId = null; }
+      if (busGain && activeAc) {
+        try {
+          busGain.gain.cancelScheduledValues(activeAc.currentTime);
+          busGain.gain.setTargetAtTime(0.0001, activeAc.currentTime, 0.03);
+        } catch {}
+      }
+    }
+
+    return {
+      isEnabled: () => enabled,
+      getVolume: () => volume,
+      setEnabled(val, fromGesture = false) {
+        enabled = Boolean(val);
+        if (fromGesture) AudioHub.unlock();
+        if (enabled) start(); else stop();
+      },
+      setVolume(val) {
+        volume = Math.max(0, Math.min(100, Number(val) || 0));
+        if (busGain && activeAc && enabled && !state.over) {
+          busGain.gain.setTargetAtTime(targetGain(), activeAc.currentTime, 0.025);
+        }
+      },
+      sync() {
+        if (enabled && AudioHub.isUnlocked() && !document.hidden && !state.over) start();
+        else stop();
+      },
+    };
+  })();
+
+  function handleFirstGesture() { AudioHub.unlock(); ChiptuneMusic.sync(); }
+  document.addEventListener('pointerdown', handleFirstGesture, { once: true, passive: true });
+  document.addEventListener('keydown', handleFirstGesture, { once: true, passive: true });
+
+  /* -------------------- OYUN DURUMU -------------------- */
+  function createDefaultStats(money = 750) {
+    return {
+      maxMoney: money, customersServed: 0, canteenSales: 0, questionsAnsweredGood: 0,
+      diyRepairs: 0, paidRepairs: 0, miniGameBest: 0, miniGamePlays: 0,
+      maxProfitStreak: 0, wholesaleRefills: 0,
+    };
+  }
+
+  const state = {
+    money: 750, income: 0, expense: 0, clock: 0,
+    over: false, paused: false, autoSave: true, storageError: false, lastSavedAt: null,
+    games: new Set(), stock: {}, daily: null, history: [],
+    people: [], questions: [], orders: [], seats: [],
+    reportOpen: false, stats: createDefaultStats(750),
+    unlockedBadges: new Map(), unseenBadges: 0, trendMode: 'net',
+  };
+
+  const BADGES = [
+    { id: 'first_customer', title: 'İlk Siftah', desc: 'İlk müşterini memnuniyetle uğurla.', cat: 'Kafe', icon: 'door', color: '#7ef08a', check: (st) => st.stats.customersServed >= 1, progress: (st) => [st.stats.customersServed, 1] },
+    { id: 'regular_10', title: 'Mahalle Abisi', desc: 'Toplam 10 müşteri ağırla.', cat: 'Kafe', icon: 'smile', color: '#ffd859', check: (st) => st.stats.customersServed >= 10, progress: (st) => [st.stats.customersServed, 10] },
+    { id: 'crowd_50', title: 'Efsane Kafe', desc: 'Toplam 50 müşteri ağırla.', cat: 'Kafe', icon: 'crown', color: '#f6da8b', check: (st) => st.stats.customersServed >= 50, progress: (st) => [st.stats.customersServed, 50] },
+    { id: 'day_3', title: 'İlk Hafta Havası', desc: '3 günü tamamlayarak ayakta kal.', cat: 'Kafe', icon: 'sun', color: '#ffbe55', check: (st) => st.history.length >= 3, progress: (st) => [st.history.length, 3] },
+    { id: 'day_7', title: 'Haftalık Usta', desc: '7 günü tamamla.', cat: 'Kafe', icon: 'calendar', color: '#67c9ff', check: (st) => st.history.length >= 7, progress: (st) => [st.history.length, 7] },
+    { id: 'sweet_talker', title: 'Müşteri Dostu', desc: '5 müşteri sorusuna olumlu cevap ver.', cat: 'Kafe', icon: 'chat', color: '#91d7ff', check: (st) => st.stats.questionsAnsweredGood >= 5, progress: (st) => [st.stats.questionsAnsweredGood, 5] },
+    { id: 'sharpshooter', title: 'Keskin Nişancı', desc: 'Hedef vur mini oyununda tek elde 15 puan yap.', cat: 'Kafe', icon: 'target', color: '#ff8b8b', check: (st) => st.stats.miniGameBest >= 15, progress: (st) => [st.stats.miniGameBest, 15] },
+    { id: 'cash_1000', title: 'Binlik Kasa', desc: 'Kasada aynı anda en az 1.000 TL gör.', cat: 'Ekonomi', icon: 'coin', color: '#f6da8b', check: (st) => st.stats.maxMoney >= 1000, progress: (st) => [Math.max(0, st.stats.maxMoney), 1000] },
+    { id: 'cash_2500', title: 'Büyük Patron', desc: 'Kasada aynı anda en az 2.500 TL biriktir.', cat: 'Ekonomi', icon: 'bank', color: '#7ef08a', check: (st) => st.stats.maxMoney >= 2500, progress: (st) => [Math.max(0, st.stats.maxMoney), 2500] },
+    { id: 'profit_streak_3', title: 'Altın Seri', desc: 'Üst üste 3 günü kârla (net pozitif) kapat.', cat: 'Ekonomi', icon: 'flame', color: '#ff9d47', check: (st) => st.stats.maxProfitStreak >= 3, progress: (st) => [st.stats.maxProfitStreak, 3] },
+    { id: 'canteen_10', title: 'Tostçu Amca', desc: 'Kantin üzerinden toplam 10 ürün sat.', cat: 'Kantin', icon: 'toast', color: '#f0b86e', check: (st) => st.stats.canteenSales >= 10, progress: (st) => [st.stats.canteenSales, 10] },
+    { id: 'canteen_30', title: 'Kantin İmparatoru', desc: 'Kantin üzerinden toplam 30 ürün sat.', cat: 'Kantin', icon: 'cup', color: '#6ad9f7', check: (st) => st.stats.canteenSales >= 30, progress: (st) => [st.stats.canteenSales, 30] },
+    { id: 'cd_collector', title: 'Arşivci', desc: "Kütüphanede en az 8 farklı oyun CD'sine sahip ol.", cat: 'Teknik', icon: 'cd', color: '#c9a6ff', check: (st) => st.games.size >= 8, progress: (st) => [st.games.size, 8] },
+    { id: 'full_house', title: 'Tam Kapasite', desc: 'Kafeyi maksimum 12 makineye ulaştır.', cat: 'Teknik', icon: 'grid', color: '#75e3c1', check: (st) => st.seats.length >= 12, progress: (st) => [st.seats.length, 12] },
+    { id: 'hardware_max', title: 'Radeon Efsanesi', desc: 'En az bir makineyi Sv.3 seviyesine yükselt.', cat: 'Teknik', icon: 'chip', color: '#44ddff', check: (st) => st.seats.some((s) => s.level >= 3), progress: (st) => [st.seats.length ? Math.max(...st.seats.map((s) => s.level)) : 1, 3] },
+    { id: 'diy_master', title: 'Tornavida Ustası', desc: '3 arızayı ücretsiz kendin tamir et.', cat: 'Teknik', icon: 'wrench', color: '#d9d3be', check: (st) => st.stats.diyRepairs >= 3, progress: (st) => [st.stats.diyRepairs, 3] },
+  ];
+  const BADGE_MAP = new Map(BADGES.map((b) => [b.id, b]));
+
+  /* -------------------- YARDIMCI FONKSİYONLAR -------------------- */
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const safeHex = (col, fallback = '#426da0') => (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(col) ? col : fallback);
+  const formatTimeNow = (d = new Date()) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'className') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === 'disabled') node.disabled = Boolean(v);
+      else node.setAttribute(k, v);
+    }
+    for (const c of children) if (c != null) node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    return node;
+  }
+
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    return node;
+  }
+
+  function setLog(msg) { els.logBox.textContent = msg; }
+
+  /* -------------------- THREE.JS 3D KAFE MOTORU -------------------- */
+  const Cafe3D = (() => {
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let controls = null;
+    let ready = false;
+    let hoverSeatIdx = -1;
+    let hoverCanteen = false;
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tempVec = new THREE.Vector3();
+    const pickables = [];
+    const seatMeshes = []; // { group, level, kind, screenCanvas, screenCtx, screenTex, lastScreenKey, ledMat, errLight, charGroup, headMesh, leftArm, rightArm, charScale, hitRing, tagEl, bubbleEl, pillEl, pos }
+    const particles = [];
+    const floatingPopups = [];
+
+    let canteenTagEl = null;
+    let canteenPos = new THREE.Vector3(8.8, 2.35, -3.5);
+    let clockHourHand = null;
+    let clockMinuteHand = null;
+    let hemiLight = null;
+    let sunLight = null;
+    let ceilingLight = null;
+    let windowMat = null;
+    let animTime = 0;
+
+    // Kamera hedefleri
+    let camTargetGoal = null;
+    let camPosGoal = null;
+    const keys = { w: false, a: false, s: false, d: false, ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+
+    const CAM_PRESETS = {
+      overview: { pos: new THREE.Vector3(0, 7.6, 12.2), target: new THREE.Vector3(0.4, 1.0, -0.6) },
+      pc: { pos: new THREE.Vector3(-2.6, 4.1, 2.8), target: new THREE.Vector3(-2.6, 1.1, -3.0) },
+      ps2: { pos: new THREE.Vector3(-1.4, 4.0, 7.8), target: new THREE.Vector3(-1.4, 1.0, 2.2) },
+      canteen: { pos: new THREE.Vector3(5.2, 3.6, 2.2), target: new THREE.Vector3(9.2, 1.3, -2.5) },
+    };
+
+    function seatCoords(idx) {
+      const row = Math.floor(idx / 6); // 0: arka sıra, 1: ön/orta sıra
+      const col = idx % 6;
+      const x = -8.6 + col * 2.9;
+      const z = row === 0 ? -3.2 : 1.9;
+      return new THREE.Vector3(x, 0, z);
+    }
+
+    function makeFloorTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#b4a28a';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#aa977f';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillRect(128, 128, 128, 128);
+      ctx.strokeStyle = '#8f7d68';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(0, 0, 128, 128);
+      ctx.strokeRect(128, 0, 128, 128);
+      ctx.strokeRect(0, 128, 128, 128);
+      ctx.strokeRect(128, 128, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(12, 6);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeSignTexture(title, sub, bg = '#222e3b', border = '#e7c57c', textCol = '#f6da8b') {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 160);
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, 496, 144);
+      ctx.fillStyle = textCol;
+      ctx.font = 'bold 46px Courier New, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(title, 256, sub ? 64 : 80);
+      if (sub) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 26px Courier New, monospace';
+        ctx.fillText(sub, 256, 114);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makePosterTexture(lines, bg = '#1e2c3f', accent = '#f6da8b') {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 340;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 256, 340);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(10, 10, 236, 320);
+      ctx.textAlign = 'center';
+      lines.forEach((ln, i) => {
+        ctx.fillStyle = i === 0 ? accent : '#e5edf5';
+        ctx.font = i === 0 ? 'bold 30px Courier New, monospace' : 'bold 21px Arial, sans-serif';
+        ctx.fillText(ln, 128, 76 + i * 48);
+      });
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function buildRoom() {
+      const floorTex = makeFloorTexture();
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, 12),
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.85, metalness: 0.05 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x637b85, roughness: 0.9 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x5d412e, roughness: 0.78 });
+
+      // Arka duvar
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(24, 4.6, 0.25), wallMat);
+      backWall.position.set(0, 2.3, -6);
+      backWall.receiveShadow = true;
+      scene.add(backWall);
+
+      const backWainscot = new THREE.Mesh(new THREE.BoxGeometry(24, 1.1, 0.3), woodMat);
+      backWainscot.position.set(0, 0.55, -5.96);
+      scene.add(backWainscot);
+
+      // Sol duvar
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.6, 12), wallMat);
+      leftWall.position.set(-12, 2.3, 0);
+      leftWall.receiveShadow = true;
+      scene.add(leftWall);
+
+      const leftWainscot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.1, 12), woodMat);
+      leftWainscot.position.set(-11.96, 0.55, 0);
+      scene.add(leftWainscot);
+
+      // Sağ duvar
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 4.6, 12), wallMat);
+      rightWall.position.set(12, 2.3, 0);
+      rightWall.receiveShadow = true;
+      scene.add(rightWall);
+
+      const rightWainscot = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.1, 12), woodMat);
+      rightWainscot.position.set(11.96, 0.55, 0);
+      scene.add(rightWainscot);
+
+      // Tavan (yarı açık yüksek kirişler — kamera görüşünü kapatmaz)
+      const beamMat = new THREE.MeshStandardMaterial({ color: 0x38434e, roughness: 0.8 });
+      const fluorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff6ff, emissiveIntensity: 1.4 });
+      for (const z of [-3.2, 1.8]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(22, 0.14, 0.35), beamMat);
+        beam.position.set(0, 4.55, z);
+        scene.add(beam);
+        for (const x of [-6, 0, 6]) {
+          const tube = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 0.18), fluorMat);
+          tube.position.set(x, 4.46, z);
+          scene.add(tube);
+        }
+      }
+
+      // Ana Işıklı Tabela
+      const signTex = makeSignTexture('THRAPHY INTERNET CAFE', '2004 • PC / PLAYSTATION 2');
+      const signMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 1.65, 0.18),
+        new THREE.MeshStandardMaterial({ map: signTex, emissive: 0x443318, emissiveIntensity: 0.45, roughness: 0.3 })
+      );
+      signMesh.position.set(-1.5, 3.45, -5.8);
+      scene.add(signMesh);
+
+      // Posterler
+      const p1 = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.0), new THREE.MeshStandardMaterial({ map: makePosterTexture(['LAN 2004', 'CS 1.6', 'TURNUVA', '5v5 ÖDÜLLÜ'], '#2a1f2d', '#ff9d47') }));
+      p1.position.set(-9.2, 2.75, -5.84);
+      scene.add(p1);
+
+      const p2 = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.0), new THREE.MeshStandardMaterial({ map: makePosterTexture(['PS2 KÖŞESİ', 'PES 4', 'TEKKEN 5', 'GTA SA'], '#1b2c44', '#67c9ff') }));
+      p2.position.set(4.6, 2.75, -5.84);
+      scene.add(p2);
+
+      const p3 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.85), new THREE.MeshStandardMaterial({ map: makePosterTexture(['TARİFE', 'PC: 18 TL', 'PS2: 25 TL', 'TOST: 15 TL'], '#1f3328', '#7ef08a') }));
+      p3.position.set(-11.84, 2.6, -2.5);
+      p3.rotation.y = Math.PI / 2;
+      scene.add(p3);
+
+      const p4 = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshStandardMaterial({ map: makeSignTexture('SİGARA İÇİLMEZ', '', '#6e1d1d', '#ffffff', '#ffffff') }));
+      p4.position.set(11.84, 3.1, -0.5);
+      p4.rotation.y = -Math.PI / 2;
+      scene.add(p4);
+
+      // Camlı Giriş Kapısı & Sokak Işığı (Sol duvar ön)
+      windowMat = new THREE.MeshStandardMaterial({ color: 0x87b8d8, emissive: 0x3b6e8c, emissiveIntensity: 0.45, transparent: true, opacity: 0.72 });
+      const doorGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 3.0), windowMat);
+      doorGlass.position.set(-11.84, 1.5, 3.0);
+      doorGlass.rotation.y = Math.PI / 2;
+      scene.add(doorGlass);
+
+      const doorSign = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.42, 1.6),
+        new THREE.MeshStandardMaterial({ map: makeSignTexture('GİRİŞ / AÇIK', '', '#143322', '#7ef08a', '#7ef08a'), emissive: 0x1b5c26, emissiveIntensity: 0.6 })
+      );
+      doorSign.position.set(-11.8, 3.3, 3.0);
+      scene.add(doorSign);
+
+      // 3D Duvar Saati (Arka duvar sağ üst)
+      const clockGroup = new THREE.Group();
+      clockGroup.position.set(2.8, 3.5, -5.8);
+      const clockRim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x22262e }));
+      clockRim.rotation.x = Math.PI / 2;
+      clockGroup.add(clockRim);
+      const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.12, 24), new THREE.MeshStandardMaterial({ color: 0xf4efe1 }));
+      clockFace.rotation.x = Math.PI / 2;
+      clockGroup.add(clockFace);
+      clockHourHand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.25, 0.03), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+      clockHourHand.geometry.translate(0, 0.1, 0);
+      clockHourHand.position.z = 0.08;
+      clockGroup.add(clockHourHand);
+      clockMinuteHand = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.36, 0.03), new THREE.MeshBasicMaterial({ color: 0xb32020 }));
+      clockMinuteHand.geometry.translate(0, 0.15, 0);
+      clockMinuteHand.position.z = 0.09;
+      clockGroup.add(clockMinuteHand);
+      scene.add(clockGroup);
+
+      // Kantin & Kasa Bankosu (Sağ arka köşe — Tıklanabilir!)
+      const canteenGroup = new THREE.Group();
+      canteenGroup.position.set(9.2, 0, -3.5);
+      canteenGroup.userData = { type: 'canteen' };
+
+      const counterBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.1, 1.5), woodMat);
+      counterBase.position.set(0, 0.55, 0);
+      counterBase.castShadow = true; counterBase.receiveShadow = true;
+      counterBase.userData = { type: 'canteen' };
+      canteenGroup.add(counterBase);
+
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.12, 1.7), new THREE.MeshStandardMaterial({ color: 0xd8c9ae, roughness: 0.5 }));
+      counterTop.position.set(0, 1.16, 0);
+      counterTop.userData = { type: 'canteen' };
+      canteenGroup.add(counterTop);
+
+      // Kasa monitörü
+      const posMon = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.55, 0.45), new THREE.MeshStandardMaterial({ color: 0xc6c3ac }));
+      posMon.position.set(-0.9, 1.5, 0.1);
+      posMon.userData = { type: 'canteen' };
+      canteenGroup.add(posMon);
+
+      // Tost makinesi
+      const toaster = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.25, 0.45), new THREE.MeshStandardMaterial({ color: 0xb8bec6, metalness: 0.6, roughness: 0.35 }));
+      toaster.position.set(0.3, 1.35, 0.1);
+      toaster.userData = { type: 'canteen' };
+      canteenGroup.add(toaster);
+
+      // Mavi ışıklı içecek dolabı
+      const fridgeBody = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.5, 1.1), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 }));
+      fridgeBody.position.set(1.3, 1.25, -1.35);
+      fridgeBody.castShadow = true;
+      fridgeBody.userData = { type: 'canteen' };
+      canteenGroup.add(fridgeBody);
+
+      const fridgeGlass = new THREE.Mesh(
+        new THREE.BoxGeometry(1.35, 1.9, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x67d2ff, emissive: 0x1a6890, emissiveIntensity: 0.75, transparent: true, opacity: 0.65 })
+      );
+      fridgeGlass.position.set(1.3, 1.4, -0.78);
+      fridgeGlass.userData = { type: 'canteen' };
+      canteenGroup.add(fridgeGlass);
+
+      // Dolap içi renkli içecek kutuları
+      const canColors = [0xff4444, 0x3b82f6, 0x22c55e, 0xfbbf24, 0xe2e8f0];
+      for (let r = 0; r < 3; r++) {
+        for (let col = 0; col < 4; col++) {
+          const can = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.08, 0.24, 8),
+            new THREE.MeshStandardMaterial({ color: canColors[(r * 4 + col) % canColors.length] })
+          );
+          can.position.set(0.88 + col * 0.28, 0.8 + r * 0.52, -1.05);
+          canteenGroup.add(can);
+        }
+      }
+
+      scene.add(canteenGroup);
+      pickables.push(counterBase, counterTop, posMon, toaster, fridgeBody, fridgeGlass);
+
+      // Kantin 2D HTML etiketi
+      canteenTagEl = el('div', {
+        className: 'canteen-tag',
+        text: 'KANTİN / KASA',
+        onClick: () => {
+          if (state.orders.length > 0) openServe();
+          else openCanteenShop();
+        },
+      });
+      els.overlay3d.appendChild(canteenTagEl);
+    }
+
+    function createScreenCanvas() {
+      const c = document.createElement('canvas');
+      c.width = 160; c.height = 112;
+      const ctx = c.getContext('2d');
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return { c, ctx, tex };
+    }
+
+    function updateScreenTexture(sm, seat, tickSeed) {
+      const ctx = sm.screenCtx;
+      const tex = sm.screenTex;
+      if (!ctx || !tex) return;
+      if (seat.broken) {
+        if (sm.lastScreenKey === 'broken') return;
+        sm.lastScreenKey = 'broken';
+        ctx.fillStyle = '#0000aa';
+        ctx.fillRect(0, 0, 160, 112);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 26px Courier New, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('HATA!', 80, 48);
+        ctx.font = 'bold 12px Courier New, monospace';
+        ctx.fillText('Mavi Ekran 2004', 80, 74);
+        tex.needsUpdate = true;
+        return;
+      }
+
+      if (!seat.user) {
+        if (sm.lastScreenKey === 'idle') return;
+        sm.lastScreenKey = 'idle';
+        ctx.fillStyle = '#1d2228';
+        ctx.fillRect(0, 0, 160, 112);
+        ctx.fillStyle = '#3b4a5e';
+        ctx.font = 'bold 14px Courier New, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(seat.kind === 'PC' ? 'THRAPHY PC' : 'PS2 READY', 80, 56);
+        tex.needsUpdate = true;
+        return;
+      }
+
+      const key = `${seat.user.game}_${Math.floor(tickSeed)}`;
+      if (sm.lastScreenKey === key) return;
+      sm.lastScreenKey = key;
+
+      ctx.fillStyle = seat.level === 3 ? '#184e66' : '#203f52';
+      ctx.fillRect(0, 0, 160, 112);
+      const colors = ['#8cba65', '#e2bd62', '#91b9d2', '#ff7b7b'];
+      for (let j = 0; j < 7; j++) {
+        ctx.fillStyle = colors[(j + Math.floor(tickSeed)) % colors.length];
+        const rx = 12 + ((j * 23 + Math.floor(tickSeed) * 11) % 124);
+        const ry = 18 + ((j * 19 + Math.floor(tickSeed) * 7) % 66);
+        ctx.fillRect(rx, ry, 16, 12);
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px Courier New, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(seat.user.game.slice(0, 16), 80, 100);
+      tex.needsUpdate = true;
+    }
+
+    function buildCharacterMesh(colorHex, mood) {
+      const g = new THREE.Group();
+      const shirtMat = new THREE.MeshStandardMaterial({ color: safeHex(colorHex), roughness: 0.7 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xe8b080, roughness: 0.65 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x352923, roughness: 0.85 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x343d59, roughness: 0.8 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.62, 0.34), shirtMat);
+      torso.position.set(0, 0.85, 0);
+      torso.castShadow = true;
+      g.add(torso);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skinMat);
+      head.position.set(0, 1.38, 0);
+      head.castShadow = true;
+      g.add(head);
+
+      const hair = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.45), hairMat);
+      hair.position.set(0, 1.56, 0);
+      g.add(hair);
+
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.04), eyeMat);
+      eyeL.position.set(-0.09, 1.38, -0.22);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.09;
+      g.add(eyeL, eyeR);
+
+      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.04), new THREE.MeshBasicMaterial({ color: mood < 40 ? 0xbb2222 : 0x54352a }));
+      mouth.position.set(0, 1.26, -0.22);
+      g.add(mouth);
+
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.18), shirtMat);
+      leftArm.position.set(-0.34, 0.88, -0.22);
+      leftArm.rotation.x = Math.PI / 3;
+      const rightArm = leftArm.clone();
+      rightArm.position.x = 0.34;
+      g.add(leftArm, rightArm);
+
+      const legs = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.45), pantsMat);
+      legs.position.set(0, 0.45, -0.1);
+      g.add(legs);
+
+      g.userData = { head, leftArm, rightArm, mouth };
+      return g;
+    }
+
+    function createSeat3D(idx, seat) {
+      const pos = seatCoords(idx);
+      const group = new THREE.Group();
+      group.position.copy(pos);
+
+      const lvl = seat.level;
+      const isPS2 = seat.kind === 'PS2';
+
+      // Seçim halkası (hover için)
+      const hitRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.02, 1.18, 28),
+        new THREE.MeshBasicMaterial({ color: 0xf6da8b, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+      );
+      hitRing.rotation.x = -Math.PI / 2;
+      hitRing.position.y = 0.03;
+      group.add(hitRing);
+
+      // Masa
+      const deskMat = new THREE.MeshStandardMaterial({ color: 0x785039, roughness: 0.72 });
+      const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.1, 0.95), deskMat);
+      deskTop.position.set(0, 0.76, -0.18);
+      deskTop.castShadow = true; deskTop.receiveShadow = true;
+      deskTop.userData = { type: 'seat', seatIndex: idx };
+      group.add(deskTop);
+
+      for (const lx of [-0.82, 0.82]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.74, 0.82), new THREE.MeshStandardMaterial({ color: 0x49362a }));
+        leg.position.set(lx, 0.37, -0.18);
+        leg.castShadow = true;
+        group.add(leg);
+      }
+
+      // Sandalye
+      const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.58), new THREE.MeshStandardMaterial({ color: isPS2 ? 0x3b2d4d : 0x2f3742 }));
+      chairSeat.position.set(0, 0.42, 0.62);
+      chairSeat.castShadow = true;
+      chairSeat.userData = { type: 'seat', seatIndex: idx };
+      group.add(chairSeat);
+
+      const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.09), new THREE.MeshStandardMaterial({ color: isPS2 ? 0x3b2d4d : 0x2f3742 }));
+      chairBack.position.set(0, 0.72, 0.88);
+      group.add(chairBack);
+
+      // Monitör / TV
+      const bezelColor = { 1: 0xc6c3ac, 2: 0x9aa4ad, 3: 0x2d333b }[lvl];
+      const bezelMat = new THREE.MeshStandardMaterial({ color: bezelColor, roughness: 0.45, metalness: lvl === 3 ? 0.35 : 0.05 });
+
+      const monW = isPS2 ? (lvl === 3 ? 1.18 : 0.86) : (lvl === 3 ? 1.02 : 0.76);
+      const monH = isPS2 ? (lvl === 3 ? 0.74 : 0.66) : (lvl === 3 ? 0.64 : 0.58);
+      const monD = lvl === 3 ? 0.1 : 0.48;
+
+      const monBody = new THREE.Mesh(new THREE.BoxGeometry(monW, monH, monD), bezelMat);
+      monBody.position.set(-0.18, 1.14, -0.32);
+      monBody.castShadow = true;
+      monBody.userData = { type: 'seat', seatIndex: idx };
+      group.add(monBody);
+
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.24), bezelMat);
+      stand.position.set(-0.18, 0.84, -0.32);
+      group.add(stand);
+
+      const scr = createScreenCanvas();
+      const screenMat = new THREE.MeshStandardMaterial({
+        map: scr.tex,
+        emissiveMap: scr.tex,
+        emissive: new THREE.Color(0xffffff),
+        emissiveIntensity: 0.7,
+        roughness: 0.2,
+      });
+      const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(monW - 0.12, monH - 0.12), screenMat);
+      screenPlane.position.set(-0.18, 1.14, -0.32 + monD / 2 + 0.008);
+      screenPlane.userData = { type: 'seat', seatIndex: idx };
+      group.add(screenPlane);
+
+      // Sv.3 Cyan LED
+      let ledMat = null;
+      if (lvl === 3) {
+        ledMat = new THREE.MeshBasicMaterial({ color: 0x44ddff });
+        const ledBar = new THREE.Mesh(new THREE.BoxGeometry(monW - 0.18, 0.035, 0.03), ledMat);
+        ledBar.position.set(-0.18, 0.88, -0.32 + monD / 2 + 0.02);
+        group.add(ledBar);
+      }
+
+      // Kasa veya PS2 konsol
+      const caseColor = isPS2 ? (lvl === 3 ? 0x202328 : 0x32363d) : (lvl === 3 ? 0x2b313a : 0xd1cbb4);
+      const tower = isPS2
+        ? new THREE.Mesh(new THREE.BoxGeometry(0.38, lvl === 3 ? 0.1 : 0.18, 0.52), new THREE.MeshStandardMaterial({ color: caseColor }))
+        : new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.58, 0.56), new THREE.MeshStandardMaterial({ color: caseColor }));
+      tower.position.set(0.58, isPS2 ? 0.88 : 1.1, -0.25);
+      tower.castShadow = true;
+      tower.userData = { type: 'seat', seatIndex: idx };
+      group.add(tower);
+
+      // Klavye veya gamepad
+      if (!isPS2) {
+        const kb = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.04, 0.24), new THREE.MeshStandardMaterial({ color: lvl === 3 ? 0x242830 : 0xddd8c8 }));
+        kb.position.set(-0.18, 0.83, 0.08);
+        group.add(kb);
+      } else {
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.13), new THREE.MeshStandardMaterial({ color: 0x1e2229 }));
+        pad.position.set(-0.12, 0.83, 0.08);
+        group.add(pad);
+        if (lvl >= 2) {
+          const pad2 = pad.clone();
+          pad2.position.x = 0.18;
+          group.add(pad2);
+        }
+      }
+
+      // Arıza ışığı (kırmızı yanıp sönen küre)
+      const errLight = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0xff2b2b })
+      );
+      errLight.position.set(-0.18, 1.72, -0.2);
+      errLight.visible = false;
+      group.add(errLight);
+
+      scene.add(group);
+      pickables.push(deskTop, chairSeat, monBody, screenPlane, tower);
+
+      // 2D Projeksiyon Etiketi + Konuşma Balonu
+      const bubbleEl = el('div', { className: 'speech-bubble', style: 'display:none;' });
+      const pillEl = el('div', { className: 'seat-pill empty' });
+      const tagEl = el('div', {
+        className: 'seat-tag-wrap',
+        onClick: () => {
+          const currentSeat = state.seats[idx];
+          if (currentSeat) handleSeatClick(currentSeat);
+        },
+      }, [bubbleEl, pillEl]);
+      els.overlay3d.appendChild(tagEl);
+
+      return {
+        idx, group, level: lvl, kind: seat.kind,
+        screenCanvas: scr.c, screenCtx: scr.ctx, screenTex: scr.tex, lastScreenKey: '',
+        ledMat, errLight, hitRing, pos,
+        charGroup: null, charColor: null, charMood: null, charScale: 0,
+        tagEl, bubbleEl, pillEl,
+        pickables: [deskTop, chairSeat, monBody, screenPlane, tower],
+      };
+    }
+
+    function disposeSeat3D(sm) {
+      scene.remove(sm.group);
+      sm.screenTex.dispose();
+      sm.tagEl.remove();
+      for (const p of sm.pickables) {
+        const i = pickables.indexOf(p);
+        if (i !== -1) pickables.splice(i, 1);
+      }
+    }
+
+    function syncSeats() {
+      if (!ready) return;
+      // Fazla masa varsa temizle
+      while (seatMeshes.length > state.seats.length) {
+        disposeSeat3D(seatMeshes.pop());
+      }
+      state.seats.forEach((seat, idx) => {
+        let sm = seatMeshes[idx];
+        if (!sm || sm.level !== seat.level || sm.kind !== seat.kind) {
+          if (sm) disposeSeat3D(sm);
+          sm = createSeat3D(idx, seat);
+          seatMeshes[idx] = sm;
+        }
+        // Müşteri karakterini güncelle
+        if (!seat.broken && seat.user) {
+          if (!sm.charGroup || sm.charColor !== seat.user.color || (sm.charMood < 40) !== (seat.user.mood < 40)) {
+            if (sm.charGroup) sm.group.remove(sm.charGroup);
+            sm.charGroup = buildCharacterMesh(seat.user.color, seat.user.mood);
+            sm.charGroup.position.set(0, 0, 0.56);
+            sm.charColor = seat.user.color;
+            sm.charMood = seat.user.mood;
+            sm.charScale = 0.05;
+            sm.group.add(sm.charGroup);
+          }
+        } else if (sm.charGroup) {
+          sm.group.remove(sm.charGroup);
+          sm.charGroup = null;
+          sm.charColor = null;
+          sm.charScale = 0;
+        }
+        updateScreenTexture(sm, seat, Math.floor(animTime * 2));
+      });
+    }
+
+    function spawnParticles(pos, colorHex, count = 12, rise = 1.4) {
+      if (!ready) return;
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.08, 0.08),
+          new THREE.MeshBasicMaterial({ color: colorHex })
+        );
+        m.position.set(pos.x, pos.y + 1.35, pos.z);
+        scene.add(m);
+        particles.push({
+          mesh: m,
+          vx: (Math.random() - 0.5) * 2.1,
+          vy: 0.9 + Math.random() * rise,
+          vz: (Math.random() - 0.5) * 2.1,
+          life: 0.65 + Math.random() * 0.45,
+          maxLife: 1.0,
+        });
+      }
+    }
+
+    function spawnPopup(seatIdx, text, cls = '') {
+      if (!ready || !seatMeshes[seatIdx]) return;
+      const node = el('div', { className: `float-popup ${cls}`.trim(), text });
+      els.overlay3d.appendChild(node);
+      const base = seatMeshes[seatIdx].pos.clone();
+      base.y = 2.05;
+      floatingPopups.push({ node, pos: base, created: performance.now(), ttl: 1450 });
+    }
+
+    function updateDaylight() {
+      if (!ready) return;
+      const hourFloat = 8 + ((state.clock % 60) / 60) * 12; // 08:00 -> 20:00
+      if (clockHourHand) clockHourHand.rotation.z = -((hourFloat % 12) / 12) * Math.PI * 2;
+      if (clockMinuteHand) clockMinuteHand.rotation.z = -((state.clock % 5) / 5) * Math.PI * 2;
+
+      const t = (hourFloat - 8) / 12; // 0 -> 1
+      if (t < 0.5) {
+        // Sabah -> Öğle
+        hemiLight.intensity = 0.72 + t * 0.35;
+        sunLight.intensity = 0.85 + t * 0.45;
+        sunLight.color.setHex(0xfff6e5);
+        ceilingLight.intensity = 0.7;
+        windowMat.emissive.setHex(0x4c8ab0);
+      } else {
+        // Öğle -> Akşam
+        const k = (t - 0.5) * 2;
+        hemiLight.intensity = 0.9 - k * 0.32;
+        sunLight.intensity = 1.05 - k * 0.58;
+        sunLight.color.setHex(k > 0.5 ? 0xffb370 : 0xffdfba);
+        ceilingLight.intensity = 0.75 + k * 0.45;
+        windowMat.emissive.setHex(k > 0.5 ? 0x1a2844 : 0x6b4f6e);
+      }
+    }
+
+    function setPreset(name) {
+      const p = CAM_PRESETS[name];
+      if (!p || !ready) return;
+      camPosGoal = p.pos.clone();
+      camTargetGoal = p.target.clone();
+      document.querySelectorAll('.cam-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.cam === name);
+      });
+    }
+
+    function updateOverlays() {
+      const w = els.sceneHost.clientWidth || window.innerWidth;
+      const h = els.sceneHost.clientHeight || window.innerHeight;
+
+      seatMeshes.forEach((sm, i) => {
+        const seat = state.seats[i];
+        if (!seat) return;
+        tempVec.set(sm.pos.x, seat.user && !seat.broken ? 2.15 : 1.72, sm.pos.z - 0.1);
+        tempVec.project(camera);
+        const visible = tempVec.z >= -1 && tempVec.z <= 1;
+        if (!visible) {
+          sm.tagEl.classList.add('hidden');
+          return;
+        }
+        sm.tagEl.classList.remove('hidden');
+        const sx = (tempVec.x * 0.5 + 0.5) * w;
+        const sy = (-tempVec.y * 0.5 + 0.5) * h;
+        sm.tagEl.style.left = `${sx}px`;
+        sm.tagEl.style.top = `${sy}px`;
+
+        if (seat.broken) {
+          sm.bubbleEl.style.display = 'none';
+          sm.pillEl.className = 'seat-pill broken';
+          sm.pillEl.textContent = `${seat.kind} #${i + 1} • BOZUK! (Tamir)`;
+        } else if (seat.user) {
+          const p = seat.user;
+          const order = state.orders.find((o) => o[0] === p);
+          const msg = p.speech || p.game;
+          sm.bubbleEl.style.display = 'block';
+          sm.bubbleEl.className = 'speech-bubble' + (order ? (DRINKS.has(order[1]) ? ' drink' : ' food') : '');
+          sm.bubbleEl.textContent = msg;
+          sm.pillEl.className = 'seat-pill busy';
+          sm.pillEl.textContent = `${p.name} • ${p.time}sn`;
+        } else {
+          sm.bubbleEl.style.display = 'none';
+          sm.pillEl.className = 'seat-pill empty';
+          sm.pillEl.textContent = `${seat.kind} #${i + 1} S${seat.level} • BOŞ`;
+        }
+      });
+
+      if (canteenTagEl) {
+        tempVec.copy(canteenPos).project(camera);
+        if (tempVec.z >= -1 && tempVec.z <= 1) {
+          canteenTagEl.style.display = 'block';
+          canteenTagEl.style.left = `${(tempVec.x * 0.5 + 0.5) * w}px`;
+          canteenTagEl.style.top = `${(-tempVec.y * 0.5 + 0.5) * h}px`;
+          canteenTagEl.textContent = state.orders.length > 0 ? `KANTİN (${state.orders.length} sipariş)` : 'KANTİN / KASA';
+        } else {
+          canteenTagEl.style.display = 'none';
+        }
+      }
+
+      const now = performance.now();
+      for (let i = floatingPopups.length - 1; i >= 0; i--) {
+        const fp = floatingPopups[i];
+        if (now - fp.created > fp.ttl) {
+          fp.node.remove();
+          floatingPopups.splice(i, 1);
+          continue;
+        }
+        tempVec.copy(fp.pos).project(camera);
+        fp.node.style.left = `${(tempVec.x * 0.5 + 0.5) * w}px`;
+        fp.node.style.top = `${(-tempVec.y * 0.5 + 0.5) * h}px`;
+      }
+    }
+
+    function onPointerMove(e) {
+      if (!ready || modalStack.length > 0) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(pickables, false);
+      hoverSeatIdx = -1;
+      hoverCanteen = false;
+      if (hits.length) {
+        const ud = hits[0].object.userData;
+        if (ud && ud.type === 'seat') hoverSeatIdx = ud.seatIndex;
+        else if (ud && ud.type === 'canteen') hoverCanteen = true;
+      }
+      renderer.domElement.style.cursor = (hoverSeatIdx !== -1 || hoverCanteen) ? 'pointer' : 'grab';
+    }
+
+    let downPos = { x: 0, y: 0 };
+    function onPointerDown(e) {
+      downPos = { x: e.clientX, y: e.clientY };
+      camPosGoal = null;
+      camTargetGoal = null;
+    }
+
+    function onPointerUp(e) {
+      if (!ready || modalStack.length > 0) return;
+      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      if (dist > 7) return; // Sürükleme ise tıklama sayma
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(pickables, false);
+      if (hits.length) {
+        const ud = hits[0].object.userData;
+        if (ud && ud.type === 'seat' && state.seats[ud.seatIndex]) {
+          handleSeatClick(state.seats[ud.seatIndex]);
+        } else if (ud && ud.type === 'canteen') {
+          if (state.orders.length > 0) openServe();
+          else openCanteenShop();
+        }
+      }
+    }
+
+    function handleResize() {
+      if (!ready) return;
+      const w = els.sceneHost.clientWidth || window.innerWidth;
+      const h = els.sceneHost.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    let lastFrame = performance.now();
+    function animate() {
+      if (!ready) return;
+      requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      animTime += dt;
+
+      // Kamera geçişleri
+      if (camPosGoal && camTargetGoal) {
+        camera.position.lerp(camPosGoal, Math.min(1, dt * 5));
+        controls.target.lerp(camTargetGoal, Math.min(1, dt * 5));
+        if (camera.position.distanceTo(camPosGoal) < 0.05) {
+          camPosGoal = null;
+          camTargetGoal = null;
+        }
+      }
+
+      // WASD / Ok tuşlarıyla yatay kaydırma
+      if (modalStack.length === 0) {
+        const speed = 7.5 * dt;
+        const dx = (keys.d || keys.ArrowRight ? 1 : 0) - (keys.a || keys.ArrowLeft ? 1 : 0);
+        const dz = (keys.s || keys.ArrowDown ? 1 : 0) - (keys.w || keys.ArrowUp ? 1 : 0);
+        if (dx !== 0 || dz !== 0) {
+          camPosGoal = null;
+          camTargetGoal = null;
+          camera.position.x = Math.max(-10, Math.min(10, camera.position.x + dx * speed));
+          camera.position.z = Math.max(-3, Math.min(14, camera.position.z + dz * speed));
+          controls.target.x = Math.max(-10, Math.min(10, controls.target.x + dx * speed));
+          controls.target.z = Math.max(-5, Math.min(5, controls.target.z + dz * speed));
+        }
+      }
+
+      controls.enabled = modalStack.length === 0;
+      controls.update();
+
+      // Masa ve karakter animasyonları
+      seatMeshes.forEach((sm, i) => {
+        const seat = state.seats[i];
+        if (!seat) return;
+        const targetOp = i === hoverSeatIdx ? 0.92 : (seat.broken ? 0.45 + 0.35 * Math.sin(animTime * 6) : 0);
+        sm.hitRing.material.opacity = targetOp;
+        sm.hitRing.material.color.setHex(seat.broken ? 0xff4444 : 0xf6da8b);
+        sm.errLight.visible = Boolean(seat.broken);
+        if (seat.broken) {
+          sm.errLight.scale.setScalar(0.85 + 0.3 * Math.sin(animTime * 9));
+          if (Math.random() < 0.04) spawnParticles(sm.pos, Math.random() < 0.5 ? 0xffaa33 : 0x666666, 1, 0.9);
+        }
+        if (sm.charGroup) {
+          sm.charScale = Math.min(1, sm.charScale + dt * 4.5);
+          sm.charGroup.scale.setScalar(sm.charScale);
+          const { head, leftArm, rightArm } = sm.charGroup.userData;
+          head.rotation.x = Math.sin(animTime * 2.5 + i) * 0.08;
+          leftArm.rotation.x = Math.PI / 3 + Math.sin(animTime * 7 + i) * 0.06;
+          rightArm.rotation.x = Math.PI / 3 + Math.cos(animTime * 7 + i) * 0.06;
+        }
+        if (seat.user && !seat.broken) updateScreenTexture(sm, seat, Math.floor(animTime * 1.6));
+      });
+
+      // Parçacık güncellemesi
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt;
+        if (pt.life <= 0) {
+          scene.remove(pt.mesh);
+          pt.mesh.geometry.dispose();
+          pt.mesh.material.dispose();
+          particles.splice(i, 1);
+          continue;
+        }
+        pt.vy -= 3.2 * dt;
+        pt.mesh.position.x += pt.vx * dt;
+        pt.mesh.position.y += pt.vy * dt;
+        pt.mesh.position.z += pt.vz * dt;
+        pt.mesh.scale.setScalar(Math.max(0.1, pt.life));
+      }
+
+      updateDaylight();
+      renderer.render(scene, camera);
+      updateOverlays();
+    }
+
+    function init() {
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(els.sceneHost.clientWidth || window.innerWidth, els.sceneHost.clientHeight || window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        els.sceneHost.appendChild(renderer.domElement);
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1b222c);
+        scene.fog = new THREE.Fog(0x1b222c, 22, 42);
+
+        camera = new THREE.PerspectiveCamera(48, (els.sceneHost.clientWidth || window.innerWidth) / (els.sceneHost.clientHeight || window.innerHeight), 0.1, 80);
+        camera.position.copy(CAM_PRESETS.overview.pos);
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.copy(CAM_PRESETS.overview.target);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 4.2;
+        controls.maxDistance = 20;
+        controls.minPolarAngle = 0.25;
+        controls.maxPolarAngle = Math.PI / 2 - 0.06;
+        controls.update();
+
+        hemiLight = new THREE.HemisphereLight(0xdff0ff, 0x6b5a49, 0.85);
+        scene.add(hemiLight);
+
+        sunLight = new THREE.DirectionalLight(0xfff5e0, 1.05);
+        sunLight.position.set(-10, 11, 8);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.set(1024, 1024);
+        sunLight.shadow.camera.left = -14;
+        sunLight.shadow.camera.right = 14;
+        sunLight.shadow.camera.top = 10;
+        sunLight.shadow.camera.bottom = -10;
+        scene.add(sunLight);
+
+        ceilingLight = new THREE.PointLight(0xeef8ff, 0.85, 28);
+        ceilingLight.position.set(0, 4.2, -0.5);
+        scene.add(ceilingLight);
+
+        buildRoom();
+        renderer.domElement.addEventListener('pointermove', onPointerMove);
+        renderer.domElement.addEventListener('pointerdown', onPointerDown);
+        renderer.domElement.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('resize', handleResize);
+        window.addEventListener('keydown', (e) => { if (e.key in keys) keys[e.key] = true; });
+        window.addEventListener('keyup', (e) => { if (e.key in keys) keys[e.key] = false; });
+
+        ready = true;
+        syncSeats();
+        animate();
+      } catch (err) {
+        const fb = el('div', { className: 'webgl-fallback' }, [
+          el('div', { className: 'webgl-card' }, [
+            el('h2', { text: '3D Görünüm Başlatılamadı' }),
+            el('p', { text: 'Tarayıcınızda WebGL desteği kapalı veya kullanılamıyor. Lütfen donanım hızlandırmayı açın veya güncel bir tarayıcı kullanın.' }),
+          ]),
+        ]);
+        document.body.appendChild(fb);
+      }
+    }
+
+    return { init, syncSeats, setPreset, spawnParticles, spawnPopup };
+  })();
+
+  /* -------------------- PWA KURULUMU (TELEFON & BİLGİSAYAR) -------------------- */
+  const PWA = {
+    deferredPrompt: null,
+    manifestReady: false,
+    manifestUrl: null,
+    swStatus: 'idle', // idle | checking | ready | missing | local | unsupported | error
+    installed: (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true,
+  };
+
+  function generateIconDataUrl(size, maskable = false) {
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+
+    // Arka plan tüm alanı doldurur (maskable ikonlarda güvenli kesim için)
+    ctx.fillStyle = '#20232b';
+    ctx.fillRect(0, 0, size, size);
+
+    const pad = maskable ? size * 0.14 : size * 0.05;
+    const inner = size - pad * 2;
+    const u = inner / 100;
+    const ox = pad;
+    const oy = pad;
+
+    // Çerçeveli retro tabela gövdesi
+    ctx.fillStyle = '#222e3b';
+    ctx.fillRect(ox, oy, inner, inner);
+    ctx.strokeStyle = '#e7c57c';
+    ctx.lineWidth = Math.max(2, 4.5 * u);
+    ctx.strokeRect(ox + 2 * u, oy + 2 * u, 96 * u, 96 * u);
+
+    // 2004 CRT Monitör gövdesi ve ekranı
+    ctx.fillStyle = '#c6c3ac';
+    ctx.fillRect(ox + 16 * u, oy + 14 * u, 68 * u, 44 * u);
+    ctx.strokeStyle = '#444444';
+    ctx.lineWidth = Math.max(1, 2.2 * u);
+    ctx.strokeRect(ox + 16 * u, oy + 14 * u, 68 * u, 44 * u);
+
+    ctx.fillStyle = '#1f4e66';
+    ctx.fillRect(ox + 22 * u, oy + 20 * u, 56 * u, 32 * u);
+
+    // Ekran içi piksel oyun detayları
+    const dots = [
+      [27, 26, 9, 7, '#8cba65'],
+      [41, 34, 10, 8, '#e2bd62'],
+      [58, 25, 9, 7, '#91b9d2'],
+      [66, 40, 8, 6, '#44ddff'],
+    ];
+    for (const [dx, dy, dw, dh, col] of dots) {
+      ctx.fillStyle = col;
+      ctx.fillRect(ox + dx * u, oy + dy * u, dw * u, dh * u);
+    }
+
+    // Ayak ve ahşap masa
+    ctx.fillStyle = '#aaa895';
+    ctx.fillRect(ox + 40 * u, oy + 58 * u, 20 * u, 6 * u);
+    ctx.fillStyle = '#785039';
+    ctx.fillRect(ox + 13 * u, oy + 64 * u, 74 * u, 8 * u);
+
+    // "3D" alt etiketi
+    ctx.fillStyle = '#f6da8b';
+    ctx.font = `bold ${Math.round(inner * 0.16)}px "Courier New", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('CAFE 3D', ox + 50 * u, oy + 83 * u);
+
+    return c.toDataURL('image/png');
+  }
+
+  function buildManifestObject(opts = {}) {
+    const isHttp = location.protocol === 'https:' || location.protocol === 'http:';
+    const startUrl = opts.staticFiles ? './index.html' : (isHttp ? location.href.split('#')[0] : './index.html');
+    const scopeUrl = opts.staticFiles ? './' : (isHttp ? new URL('./', location.href).href : './');
+    const icons = opts.staticFiles
+      ? [
+          { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ]
+      : opts.icons;
+
+    return {
+      id: opts.staticFiles ? './' : startUrl,
+      name: 'Thraphy — Internet Cafe 2004 (3D)',
+      short_name: 'Thraphy 3D',
+      description: '2004 temalı Three.js 3D retro internet kafe yönetim oyunu — PC, PS2, kantin, tamir, başarımlar ve 8-bit müzik.',
+      lang: 'tr',
+      dir: 'ltr',
+      start_url: startUrl,
+      scope: scopeUrl,
+      display: 'standalone',
+      display_override: ['standalone', 'fullscreen'],
+      orientation: 'landscape',
+      background_color: '#171a22',
+      theme_color: '#20232b',
+      categories: ['games', 'entertainment'],
+      icons,
+      shortcuts: [
+        {
+          name: 'Kantin Deposu',
+          short_name: 'Kantin',
+          description: 'Kantin stoklarını ve toptan alımı aç',
+          url: opts.staticFiles ? './index.html?action=canteen' : `${startUrl.split('?')[0]}?action=canteen`,
+        },
+        {
+          name: 'Gün Sonu Raporu',
+          short_name: 'Rapor',
+          description: 'Gelir-gider ve trend grafiğini aç',
+          url: opts.staticFiles ? './index.html?action=report' : `${startUrl.split('?')[0]}?action=report`,
+        },
+      ],
+    };
+  }
+
+  function buildServiceWorkerSource() {
+    return [
+      "const CACHE_NAME = 'thraphy-cafe-3d-v1';",
+      "const CORE_ASSETS = [",
+      "  './',",
+      "  './index.html',",
+      "  './manifest.json',",
+      "  './icon-192.png',",
+      "  './icon-512.png',",
+      "  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',",
+      "  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js'",
+      "];",
+      "",
+      "self.addEventListener('install', (event) => {",
+      "  event.waitUntil(",
+      "    caches.open(CACHE_NAME).then(async (cache) => {",
+      "      for (const asset of CORE_ASSETS) {",
+      "        try { await cache.add(asset); } catch (e) {}",
+      "      }",
+      "    }).then(() => self.skipWaiting())",
+      "  );",
+      "});",
+      "",
+      "self.addEventListener('activate', (event) => {",
+      "  event.waitUntil(",
+      "    caches.keys().then((keys) =>",
+      "      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))",
+      "    ).then(() => self.clients.claim())",
+      "  );",
+      "});",
+      "",
+      "self.addEventListener('fetch', (event) => {",
+      "  const req = event.request;",
+      "  if (req.method !== 'GET') return;",
+      "  const url = new URL(req.url);",
+      "  if (!url.protocol.startsWith('http')) return;",
+      "",
+      "  // Sayfa gezintilerinde önce ağ, çevrimdışıyken önbellek",
+      "  if (req.mode === 'navigate') {",
+      "    event.respondWith(",
+      "      fetch(req).then((res) => {",
+      "        if (res && res.ok) {",
+      "          const copy = res.clone();",
+      "          caches.open(CACHE_NAME).then((c) => c.put(req, copy));",
+      "        }",
+      "        return res;",
+      "      }).catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))",
+      "    );",
+      "    return;",
+      "  }",
+      "",
+      "  // Statik dosyalar ve Three.js CDN modülleri için önce önbellek",
+      "  event.respondWith(",
+      "    caches.match(req).then((cached) => {",
+      "      if (cached) return cached;",
+      "      return fetch(req).then((res) => {",
+      "        if (res && (res.ok || res.type === 'opaque')) {",
+      "          const copy = res.clone();",
+      "          caches.open(CACHE_NAME).then((c) => c.put(req, copy));",
+      "        }",
+      "        return res;",
+      "      });",
+      "    })",
+      "  );",
+      "});",
+      "",
+    ].join('\n');
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = el('a', { href: url, download: filename });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+  }
+
+  function downloadDataUrl(dataUrl, filename) {
+    const a = el('a', { href: dataUrl, download: filename });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function downloadPwaFile(kind) {
+    SoundFX.play('click', true);
+    try {
+      if (kind === 'sw') {
+        downloadBlob(new Blob([buildServiceWorkerSource()], { type: 'application/javascript;charset=utf-8' }), 'sw.js');
+        setLog('sw.js indirildi. index.html ile aynı klasöre yükle.');
+      } else if (kind === 'manifest') {
+        const json = JSON.stringify(buildManifestObject({ staticFiles: true }), null, 2);
+        downloadBlob(new Blob([json], { type: 'application/manifest+json;charset=utf-8' }), 'manifest.json');
+        setLog('manifest.json indirildi.');
+      } else if (kind === 'icon192') {
+        downloadDataUrl(generateIconDataUrl(192, false), 'icon-192.png');
+        setLog('icon-192.png indirildi.');
+      } else if (kind === 'icon512') {
+        downloadDataUrl(generateIconDataUrl(512, true), 'icon-512.png');
+        setLog('icon-512.png indirildi.');
+      } else if (kind === 'readme') {
+        const readme = [
+          'THRAPHY INTERNET CAFE 2004 (3D) — TELEFON & BİLGİSAYAR KURULUM PAKETİ',
+          '===================================================================',
+          '',
+          '1) Aşağıdaki dosyaları aynı klasöre koyun:',
+          '   - index.html',
+          '   - manifest.json',
+          '   - sw.js',
+          '   - icon-192.png',
+          '   - icon-512.png',
+          '',
+          '2) Bu klasörü HTTPS destekli ücretsiz bir barındırmaya yükleyin:',
+          '   - GitHub Pages (github.com)',
+          '   - Netlify Drop (app.netlify.com/drop)',
+          '   - Vercel (vercel.com)',
+          '   - veya bilgisayarınızda yerel sunucu: python -m http.server 8000',
+          '',
+          '3) Bağlantıyı telefon veya bilgisayarda açın:',
+          '   - Android (Chrome / Edge): "Yükle" düğmesine veya ⋮ → "Uygulamayı yükle" dokunun.',
+          '   - iPhone / iPad (Safari): Paylaş → "Ana Ekrana Ekle" seçin.',
+          '   - Windows / macOS / Linux (Chrome / Edge): Adres çubuğundaki Yükle simgesine veya "Yükle" düğmesine tıklayın.',
+          '   - macOS (Safari): Dosya → "Dock\'a Ekle".',
+          '',
+          'Not: İlk açılıştan sonra sw.js sayesinde 3D kütüphaneler dahil çevrimdışı çalışır.',
+          '',
+        ].join('\n');
+        downloadBlob(new Blob([readme], { type: 'text/plain;charset=utf-8' }), 'KURULUM_REHBERI.txt');
+        setLog('KURULUM_REHBERI.txt indirildi.');
+      }
+    } catch (err) {
+      SoundFX.play('error', true);
+      showNotice('İndirme Hatası', err.message);
+    }
+  }
+
+  function updateInstallButton() {
+    if (!els.btnInstall) return;
+    if (PWA.installed) {
+      els.btnInstall.textContent = '✓ Yüklü';
+      els.btnInstall.className = 'btn btn-toggle-on';
+      els.btnInstall.disabled = true;
+    } else if (PWA.deferredPrompt) {
+      els.btnInstall.textContent = '📲 Uygulamayı yükle';
+      els.btnInstall.className = 'btn btn-install ready';
+      els.btnInstall.disabled = false;
+    } else {
+      els.btnInstall.textContent = '📲 Yükle';
+      els.btnInstall.className = 'btn btn-install';
+      els.btnInstall.disabled = false;
+    }
+  }
+
+  function initPWA() {
+    try {
+      const icon180 = generateIconDataUrl(180, false);
+      const icon192Any = generateIconDataUrl(192, false);
+      const icon192Mask = generateIconDataUrl(192, true);
+      const icon512Any = generateIconDataUrl(512, false);
+      const icon512Mask = generateIconDataUrl(512, true);
+
+      // iOS / iPadOS ana ekran ikonu
+      const appleLink = document.createElement('link');
+      appleLink.rel = 'apple-touch-icon';
+      appleLink.sizes = '180x180';
+      appleLink.href = icon180;
+      document.head.appendChild(appleLink);
+
+      // Yüksek çözünürlüklü PNG favicon (masaüstü görev çubuğu/kısayol için)
+      const pngIcon = document.createElement('link');
+      pngIcon.rel = 'icon';
+      pngIcon.type = 'image/png';
+      pngIcon.sizes = '192x192';
+      pngIcon.href = icon192Any;
+      document.head.appendChild(pngIcon);
+
+      // Dinamik Web App Manifest (Blob URL — tek dosya çalışması için)
+      const manifestObj = buildManifestObject({
+        icons: [
+          { src: icon192Any, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: icon192Mask, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: icon512Any, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: icon512Mask, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      });
+      const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      PWA.manifestUrl = URL.createObjectURL(blob);
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = PWA.manifestUrl;
+      document.head.appendChild(manifestLink);
+      PWA.manifestReady = true;
+    } catch {
+      PWA.manifestReady = false;
+    }
+
+    // Service Worker kaydı (yalnızca HTTPS veya localhost üzerinde çalışır)
+    const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
+    const canSW = 'serviceWorker' in navigator && (location.protocol === 'https:' || isLocalhost);
+
+    if (location.protocol === 'file:') {
+      PWA.swStatus = 'local';
+    } else if (!canSW) {
+      PWA.swStatus = 'unsupported';
+    } else {
+      PWA.swStatus = 'checking';
+      fetch('./sw.js', { method: 'HEAD', cache: 'no-store' })
+        .then((res) => {
+          if (!res.ok) {
+            PWA.swStatus = 'missing';
+            return null;
+          }
+          return navigator.serviceWorker.register('./sw.js', { scope: './' });
+        })
+        .then((reg) => {
+          if (reg) PWA.swStatus = 'ready';
+        })
+        .catch(() => {
+          PWA.swStatus = 'error';
+        });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      PWA.deferredPrompt = e;
+      updateInstallButton();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      PWA.installed = true;
+      PWA.deferredPrompt = null;
+      updateInstallButton();
+      SoundFX.play('dayEnd');
+      setLog('Thraphy Cafe 3D cihazına uygulama olarak yüklendi!');
+    });
+
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(display-mode: standalone)');
+      const onChange = (ev) => {
+        if (ev.matches) {
+          PWA.installed = true;
+          updateInstallButton();
+        }
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onChange);
+      else if (mq.addListener) mq.addListener(onChange);
+    }
+
+    updateInstallButton();
+  }
+
+  async function triggerNativeInstall() {
+    if (!PWA.deferredPrompt) return false;
+    const p = PWA.deferredPrompt;
+    PWA.deferredPrompt = null;
+    updateInstallButton();
+    try {
+      await p.prompt();
+      const choice = await p.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        setLog('Uygulama cihazına yükleniyor...');
+        return true;
+      }
+      setLog('Kurulum şimdilik ertelendi.');
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  async function handleInstallClick() {
+    SoundFX.play('click', true);
+    if (PWA.deferredPrompt) {
+      const ok = await triggerNativeInstall();
+      if (ok) return;
+    }
+    openInstallHelp();
+  }
+
+  function applyShortcutAction() {
+    try {
+      const action = new URLSearchParams(location.search).get('action');
+      if (action === 'canteen') setTimeout(() => openCanteenShop(), 250);
+      else if (action === 'report') setTimeout(() => openReport(false), 250);
+    } catch {}
+  }
+
+  function detectPlatformKey() {
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIOS) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return 'desktop';
+  }
+
+  function openInstallHelp() {
+    const wrap = el('div');
+
+    // Canlı durum özeti
+    const isLocalhost = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname === '[::1]';
+    const connOk = location.protocol === 'https:' || isLocalhost;
+    const connText = location.protocol === 'https:' ? 'HTTPS ✓' : (isLocalhost ? 'Localhost ✓' : (location.protocol === 'file:' ? 'file://' : 'HTTP'));
+    const swMap = {
+      ready: ['Aktif (Çevrimdışı)', 'ok'],
+      missing: ['sw.js eksik', 'warn'],
+      local: ['Yerel dosya', 'warn'],
+      unsupported: ['HTTPS gerekli', 'warn'],
+      error: ['Kayıt hatası', 'warn'],
+      checking: ['Kontrol ediliyor', 'info'],
+      idle: ['Bekliyor', 'info'],
+    };
+    const [swLabel, swCls] = swMap[PWA.swStatus] || ['Bekliyor', 'info'];
+
+    const statusGrid = el('div', { className: 'install-status-grid' }, [
+      el('div', { className: 'install-stat' }, [el('strong', { text: 'Bağlantı' }), el('span', { className: `install-chip ${connOk ? 'ok' : 'warn'}`, text: connText })]),
+      el('div', { className: 'install-stat' }, [el('strong', { text: 'Manifest' }), el('span', { className: `install-chip ${PWA.manifestReady ? 'ok' : 'warn'}`, text: PWA.manifestReady ? 'Hazır ✓' : 'Yok' })]),
+      el('div', { className: 'install-stat' }, [el('strong', { text: 'Çevrimdışı' }), el('span', { className: `install-chip ${swCls}`, text: swLabel })]),
+      el('div', { className: 'install-stat' }, [
+        el('strong', { text: 'Durum' }),
+        el('span', { className: `install-chip ${PWA.installed ? 'ok' : (PWA.deferredPrompt ? 'ok' : 'info')}`, text: PWA.installed ? 'Yüklü ✓' : (PWA.deferredPrompt ? '1-Tık Hazır' : 'Manuel') }),
+      ]),
+    ]);
+    wrap.appendChild(statusGrid);
+
+    let m = null;
+    if (PWA.deferredPrompt) {
+      wrap.appendChild(el('button', {
+        className: 'btn btn-install ready',
+        style: 'width:100%; padding:10px; font-size:13px; margin-bottom:6px;',
+        text: '📲 Şimdi Bu Cihaza Uygulama Olarak Yükle',
+        onClick: async () => {
+          SoundFX.play('click', true);
+          const ok = await triggerNativeInstall();
+          if (ok && m) m.close();
+        },
+      }));
+    }
+
+    // Platform sekmeleri
+    const tabsData = {
+      android: {
+        label: 'Android',
+        heading: 'Android Telefon / Tablet (Chrome, Edge, Samsung Internet):',
+        steps: [
+          'Oyunu tarayıcıda aç (tercihen Chrome veya Edge).',
+          'Sağ üstteki ⋮ menüsüne dokun.',
+          '"Uygulamayı yükle" veya "Ana ekrana ekle" seçeneğine dokun.',
+          'Onay penceresinde "Yükle" seçtiğinde oyun tam ekran yatay uygulama olarak ana ekrana gelir.',
+        ],
+      },
+      ios: {
+        label: 'iPhone / iPad',
+        heading: 'iPhone / iPad (Safari):',
+        steps: [
+          'Bu sayfayı mutlaka Safari tarayıcısında aç.',
+          'Alt/üst araç çubuğundaki Paylaş simgesine (kare içinden çıkan yukarı ok) dokun.',
+          'Listeyi aşağı kaydırıp "Ana Ekrana Ekle" seçeneğine dokun.',
+          'Sağ üstten "Ekle" dediğinde Thraphy 3D ikonu ana ekrana eklenir ve tarayıcı çubuğu olmadan açılır.',
+        ],
+      },
+      desktop: {
+        label: 'Bilgisayar (PC / Mac)',
+        heading: 'Windows / macOS / Linux:',
+        steps: [
+          'Chrome veya Edge: Adres çubuğunun sağındaki "Yükle" (ekran+ok) simgesine tıkla — veya sağ üst menüden "Yayınla, kaydet ve paylaş" → "Uygulama olarak yükle".',
+          'macOS Safari: Üst menüden "Dosya" → "Dock\'a Ekle" seçeneğini kullan.',
+          'Oyun başlat menüsünde, masaüstünde veya Dock\'ta ayrı bir pencere olarak açılır.',
+        ],
+      },
+    };
+
+    let activeTab = detectPlatformKey();
+    const tabBar = el('div', { className: 'install-tabs' });
+    const panel = el('div', { className: 'install-panel' });
+
+    function renderTab() {
+      tabBar.textContent = '';
+      for (const [k, info] of Object.entries(tabsData)) {
+        tabBar.appendChild(el('button', {
+          className: 'install-tab' + (activeTab === k ? ' active' : ''),
+          text: info.label,
+          onClick: () => {
+            SoundFX.play('click', true);
+            activeTab = k;
+            renderTab();
+          },
+        }));
+      }
+      const cur = tabsData[activeTab];
+      panel.textContent = '';
+      panel.appendChild(el('div', { className: 'modal-sub', style: 'text-align:left; margin:0 0 6px;', text: cur.heading }));
+      const ol = el('ol', { className: 'pwa-steps' });
+      for (const s of cur.steps) ol.appendChild(el('li', { text: s }));
+      panel.appendChild(ol);
+    }
+
+    wrap.appendChild(tabBar);
+    wrap.appendChild(panel);
+    renderTab();
+
+    // Kendi sunucusuna/GitHub Pages'e yükleyecekler için 1-tık PWA dosya indiricileri
+    const pkgBox = el('div', { className: 'pwa-note' }, [
+      el('div', { style: 'font-weight:700; margin-bottom:4px;', text: 'Tam Çevrimdışı (Offline) & Tek-Tık Kurulum Dosyaları:' }),
+      el('div', { text: 'Tarayıcıların çevrimdışı 3D önbellekleme ve otomatik yükleme penceresi sunması için bu dosyaları index.html ile aynı klasöre koyup HTTPS bir adrese (GitHub Pages, Netlify, Vercel) veya localhost\'a yükle:' }),
+      el('div', { className: 'pwa-pkg-grid' }, [
+        el('button', { className: 'btn pwa-pkg-btn', text: '⬇ sw.js (Service Worker)', onClick: () => downloadPwaFile('sw') }),
+        el('button', { className: 'btn pwa-pkg-btn', text: '⬇ manifest.json', onClick: () => downloadPwaFile('manifest') }),
+        el('button', { className: 'btn pwa-pkg-btn', text: '⬇ icon-192.png', onClick: () => downloadPwaFile('icon192') }),
+        el('button', { className: 'btn pwa-pkg-btn', text: '⬇ icon-512.png', onClick: () => downloadPwaFile('icon512') }),
+      ]),
+      el('button', { className: 'btn btn-gold pwa-pkg-btn', style: 'width:100%; margin-top:6px;', text: '⬇ KURULUM_REHBERI.txt indir', onClick: () => downloadPwaFile('readme') }),
+    ]);
+    wrap.appendChild(pkgBox);
+
+    const actions = el('div', { className: 'modal-actions' });
+    wrap.appendChild(actions);
+    m = openModal({ title: 'Telefon ve Bilgisayara Yükle (PWA)', body: wrap });
+    actions.appendChild(el('button', { className: 'btn btn-gold', text: 'Tamam', onClick: () => { SoundFX.play('click', true); m.close(); } }));
+  }
+
+  /* -------------------- TERCİHLER, MODAL & ROZETLER -------------------- */
+  const modalStack = [];
+  const toastQueue = [];
+  let toastActive = false;
+  let toastTimer = null;
+
+  function loadPrefs() {
+    try {
+      const raw = localStorage.getItem(PREFS_KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') {
+        if (typeof p.sound === 'boolean') SoundFX.setEnabled(p.sound);
+        if (typeof p.autoSave === 'boolean') state.autoSave = p.autoSave;
+        if (typeof p.musicVol === 'number' && Number.isFinite(p.musicVol)) ChiptuneMusic.setVolume(p.musicVol);
+        if (typeof p.music === 'boolean') ChiptuneMusic.setEnabled(p.music, false);
+      }
+    } catch {}
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        sound: SoundFX.isEnabled(), autoSave: state.autoSave,
+        music: ChiptuneMusic.isEnabled(), musicVol: ChiptuneMusic.getVolume(),
+      }));
+    } catch {}
+  }
+
+  function updateToggleButtons() {
+    const sOn = SoundFX.isEnabled();
+    els.btnToggleSound.textContent = sOn ? 'Ses: Açık' : 'Ses: Kapalı';
+    els.btnToggleSound.className = 'btn ' + (sOn ? 'btn-toggle-on' : 'btn-toggle-off');
+    els.btnToggleAutoSave.textContent = state.autoSave ? 'Oto-kayıt: Açık' : 'Oto-kayıt: Kapalı';
+    els.btnToggleAutoSave.className = 'btn ' + (state.autoSave ? 'btn-toggle-on' : 'btn-toggle-off');
+    const mOn = ChiptuneMusic.isEnabled();
+    els.btnToggleMusic.textContent = mOn ? 'Müzik: Açık' : 'Müzik: Kapalı';
+    els.btnToggleMusic.className = 'btn ' + (mOn ? 'btn-music-on' : 'btn-toggle-off');
+    const vol = ChiptuneMusic.getVolume();
+    els.musicVol.value = String(vol);
+    els.musicVolLbl.textContent = `${vol}%`;
+  }
+
+  function updateAutoSaveChip() {
+    if (state.storageError) { els.autoSaveChip.textContent = 'Oto-kayıt: Yok'; els.autoSaveChip.className = 'autosave-chip off'; }
+    else if (!state.autoSave) { els.autoSaveChip.textContent = 'Oto-kayıt: Kapalı'; els.autoSaveChip.className = 'autosave-chip off'; }
+    else if (state.lastSavedAt) { els.autoSaveChip.textContent = `Kayıt: ${state.lastSavedAt}`; els.autoSaveChip.className = 'autosave-chip'; }
+    else { els.autoSaveChip.textContent = 'Oto-kayıt: Hazır'; els.autoSaveChip.className = 'autosave-chip'; }
+  }
+
+  function newDaily(startMoney) {
+    return { baslangic: startMoney == null ? state.money : startMoney, oturum: 0, kantin: 0, oyun_cd: 0, donanim: 0, kantin_alis: 0, tamir: 0, kira: 0, musteri: 0, urun: 0 };
+  }
+
+  function buildSummary(dayNum, d, status = 'Tamamlandı', endMoney = null) {
+    const gelir = d.oturum + d.kantin;
+    const gider = d.oyun_cd + d.donanim + d.kantin_alis + d.tamir + d.kira;
+    return { gun: dayNum, durum: status, baslangic: d.baslangic, oturum: d.oturum, kantin: d.kantin, oyun_cd: d.oyun_cd, donanim: d.donanim, kantin_alis: d.kantin_alis, tamir: d.tamir, kira: d.kira, gelir, gider, net: gelir - gider, bitis: endMoney == null ? state.money : endMoney, musteri: d.musteri, urun: d.urun };
+  }
+
+  function computeBestProfitStreak(history) {
+    let best = 0, cur = 0;
+    for (const rec of history) {
+      if (rec && Number(rec.net) > 0) { cur += 1; if (cur > best) best = cur; }
+      else cur = 0;
+    }
+    return best;
+  }
+
+  function syncDerivedStats() {
+    if (state.money > state.stats.maxMoney) state.stats.maxMoney = state.money;
+    const histCust = state.history.reduce((s, r) => s + (Number(r.musteri) || 0), 0) + (state.daily ? state.daily.musteri : 0);
+    if (histCust > state.stats.customersServed) state.stats.customersServed = histCust;
+    const histCant = state.history.reduce((s, r) => s + (Number(r.urun) || 0), 0) + (state.daily ? state.daily.urun : 0);
+    if (histCant > state.stats.canteenSales) state.stats.canteenSales = histCant;
+    const bs = computeBestProfitStreak(state.history);
+    if (bs > state.stats.maxProfitStreak) state.stats.maxProfitStreak = bs;
+  }
+
+  function createBadgeIcon(iconId, unlocked, color) {
+    const svg = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    const c = unlocked ? color : '#5c6678';
+    const d = unlocked ? '#242c3c' : '#2a303c';
+    const hi = unlocked ? '#fff7d6' : '#7b8597';
+    const r = (x, y, w, h, fill = c) => svg.appendChild(svgEl('rect', { x, y, width: w, height: h, fill }));
+    switch (iconId) {
+      case 'door': r(6, 3, 12, 18, c); r(8, 5, 8, 14, d); r(13, 11, 2, 2, hi); break;
+      case 'smile': r(5, 5, 14, 14, c); r(8, 9, 2, 2, d); r(14, 9, 2, 2, d); r(8, 14, 8, 2, d); break;
+      case 'crown': r(3, 15, 18, 4, c); r(4, 9, 4, 6, c); r(10, 6, 4, 9, c); r(16, 9, 4, 6, c); break;
+      case 'sun': r(8, 8, 8, 8, c); r(11, 3, 2, 3, c); r(11, 18, 2, 3, c); r(3, 11, 3, 2, c); r(18, 11, 3, 2, c); break;
+      case 'calendar': r(4, 5, 16, 15, c); r(6, 9, 12, 9, d); r(7, 3, 2, 4, hi); r(15, 3, 2, 4, hi); break;
+      case 'coin': r(6, 4, 12, 16, c); r(8, 7, 8, 10, d); r(10, 8, 4, 8, hi); break;
+      case 'bank': r(3, 9, 18, 2, hi); r(5, 11, 3, 7, c); r(10.5, 11, 3, 7, c); r(16, 11, 3, 7, c); r(3, 18, 18, 3, hi); break;
+      case 'flame': r(10, 3, 4, 5, hi); r(8, 7, 8, 6, c); r(6, 11, 12, 7, c); break;
+      case 'toast': r(4, 6, 16, 13, c); r(6, 8, 12, 9, d); r(8, 10, 8, 5, hi); break;
+      case 'cup': r(6, 7, 12, 13, c); r(5, 5, 14, 2, hi); r(8, 10, 8, 6, d); break;
+      case 'chat': r(4, 5, 16, 11, c); r(6, 16, 4, 4, c); r(7, 9, 2, 2, d); r(11, 9, 2, 2, d); r(15, 9, 2, 2, d); break;
+      case 'cd': r(5, 5, 14, 14, c); r(9, 9, 6, 6, d); r(11, 11, 2, 2, hi); break;
+      case 'grid': r(4, 4, 7, 7, c); r(13, 4, 7, 7, hi); r(4, 13, 7, 7, hi); r(13, 13, 7, 7, c); break;
+      case 'chip': r(6, 6, 12, 12, c); r(9, 9, 6, 6, d); r(8, 3, 2, 3, hi); r(14, 3, 2, 3, hi); break;
+      case 'wrench': r(5, 5, 6, 6, c); r(10, 10, 9, 4, c); r(15, 14, 4, 5, hi); break;
+      case 'target': r(4, 4, 16, 16, c); r(7, 7, 10, 10, d); r(9, 9, 6, 6, hi); break;
+      default: r(6, 6, 12, 12, c);
+    }
+    return svg;
+  }
+
+  function clearToasts() {
+    toastQueue.length = 0; toastActive = false;
+    if (toastTimer !== null) { clearTimeout(toastTimer); toastTimer = null; }
+    els.toastRoot.textContent = '';
+  }
+
+  function showNextToast() {
+    if (toastActive || !toastQueue.length) return;
+    toastActive = true;
+    const { badge } = toastQueue.shift();
+    els.toastRoot.textContent = '';
+    const card = el('div', {
+      className: 'badge-toast', role: 'button', tabindex: '0',
+      onClick: () => {
+        if (toastTimer !== null) { clearTimeout(toastTimer); toastTimer = null; }
+        els.toastRoot.textContent = ''; toastActive = false;
+        SoundFX.play('click', true); openBadges();
+      },
+    }, [
+      el('div', { className: 'badge-medal' }, [createBadgeIcon(badge.icon, true, badge.color)]),
+      el('div', {}, [
+        el('div', { className: 'toast-kicker', text: 'Yeni Başarım Açıldı!' }),
+        el('div', { className: 'toast-title', text: badge.title }),
+        el('div', { className: 'toast-desc', text: badge.desc }),
+      ]),
+    ]);
+    els.toastRoot.appendChild(card);
+    SoundFX.play('badge');
+    toastTimer = setTimeout(() => {
+      els.toastRoot.textContent = ''; toastTimer = null; toastActive = false; showNextToast();
+    }, 3800);
+  }
+
+  function checkBadges(silent = false) {
+    syncDerivedStats();
+    const newly = [];
+    const currentDay = Math.floor(state.clock / 60) + 1;
+    const nowIso = new Date().toISOString();
+    for (const b of BADGES) {
+      if (state.unlockedBadges.has(b.id)) continue;
+      if (b.check(state)) {
+        state.unlockedBadges.set(b.id, { id: b.id, day: currentDay, unlockedAt: nowIso });
+        newly.push(b);
+      }
+    }
+    if (newly.length && !silent) {
+      state.unseenBadges += newly.length;
+      for (const b of newly) { toastQueue.push({ badge: b }); showNextToast(); }
+      setLog(`Başarım açıldı: ${newly.map((b) => b.title).join(', ')}!`);
+    }
+    updateBadgesButton();
+    return newly;
+  }
+
+  function updateBadgesButton() {
+    els.btnBadges.textContent = `Başarımlar (${state.unlockedBadges.size}/${BADGES.length})`;
+    if (state.unseenBadges > 0) els.btnBadges.appendChild(el('span', { className: 'badge green', text: `+${state.unseenBadges}` }));
+  }
+
+  function openModal({ title, className = '', body, onClose = null, allowClose = true }) {
+    els.settingsPopover.classList.remove('open');
+    const backdrop = el('div', { className: 'modal-backdrop' });
+    const win = el('div', { className: `modal-window ${className}`.trim() });
+    const titlebar = el('div', { className: 'modal-titlebar' }, [el('span', { text: title })]);
+    let closed = false;
+    const entry = {
+      backdrop, allowClose,
+      close() {
+        if (closed) return; closed = true;
+        const idx = modalStack.indexOf(entry);
+        if (idx !== -1) modalStack.splice(idx, 1);
+        backdrop.remove();
+        if (onClose) onClose();
+      },
+    };
+    if (allowClose) {
+      titlebar.appendChild(el('button', { className: 'modal-close', text: '×', 'aria-label': 'Kapat', onClick: () => { SoundFX.play('click', true); entry.close(); } }));
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) { SoundFX.play('click', true); entry.close(); } });
+    }
+    const bodyEl = el('div', { className: 'modal-body' });
+    if (body) bodyEl.appendChild(body);
+    win.appendChild(titlebar); win.appendChild(bodyEl);
+    backdrop.appendChild(win); els.modalRoot.appendChild(backdrop);
+    modalStack.push(entry);
+    return { ...entry, bodyEl };
+  }
+
+  function closeAllModals() {
+    while (modalStack.length > 0) modalStack[modalStack.length - 1].close();
+    state.reportOpen = false;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (els.settingsPopover.classList.contains('open')) els.settingsPopover.classList.remove('open');
+      else if (modalStack.length > 0 && modalStack[modalStack.length - 1].allowClose) {
+        SoundFX.play('click', true); modalStack[modalStack.length - 1].close();
+      }
+    }
+  });
+
+  function showNotice(title, msg) {
+    const body = el('div', {}, [el('div', { className: 'modal-msg', text: msg }), el('div', { className: 'modal-actions' })]);
+    const m = openModal({ title, className: 'narrow', body });
+    body.lastChild.appendChild(el('button', { className: 'btn', text: 'Tamam', onClick: () => { SoundFX.play('click', true); m.close(); } }));
+  }
+
+  function showConfirm(title, msg, onYes) {
+    const body = el('div', {}, [el('div', { className: 'modal-msg', text: msg }), el('div', { className: 'modal-actions' })]);
+    const m = openModal({ title, className: 'narrow', body });
+    body.lastChild.appendChild(el('button', { className: 'btn btn-gold', text: 'Evet', onClick: () => { SoundFX.play('click', true); m.close(); onYes(); } }));
+    body.lastChild.appendChild(el('button', { className: 'btn', text: 'Vazgeç', onClick: () => { SoundFX.play('click', true); m.close(); } }));
+  }
+
+  function setButtonBadge(btn, baseText, count, cls = '') {
+    btn.textContent = baseText;
+    if (count > 0) btn.appendChild(el('span', { className: `badge ${cls}`.trim(), text: String(count) }));
+  }
+
+  function render() {
+    const day = Math.floor(state.clock / 60) + 1;
+    const hour = String(8 + Math.floor((state.clock % 60) / 5)).padStart(2, '0');
+    els.statusBar.textContent = '';
+    for (const txt of [
+      `Para: ${state.money} TL`, `Gelir: ${state.income}`, `Gider: ${state.expense}`,
+      `Gün: ${day}`, `Saat: ${hour}:00`, `Rozet: ${state.unlockedBadges.size}/${BADGES.length}`,
+    ]) els.statusBar.appendChild(el('span', { text: txt }));
+
+    const brokenCount = state.seats.filter((s) => s.broken).length;
+    const emptyStock = Object.values(state.stock).filter((v) => v === 0).length;
+    updateAutoSaveChip();
+    updateToggleButtons();
+    updateBadgesButton();
+    setButtonBadge(els.btnAnswer, 'Cevap ver', state.questions.length, 'amber');
+    setButtonBadge(els.btnServe, 'Sipariş', state.orders.length, 'blue');
+    setButtonBadge(els.btnCanteen, 'Kantin deposu', emptyStock, '');
+    setButtonBadge(els.btnRepair, 'Tamir et', brokenCount, '');
+    Cafe3D.syncSeats();
+  }
+
+  /* -------------------- OYUN AKIŞI -------------------- */
+  function finalizeDay() {
+    const dayNum = Math.floor(state.clock / 60);
+    const status = state.money < 0 ? 'İFLAS!' : 'Tamamlandı';
+    const summary = buildSummary(dayNum, state.daily, status, state.money);
+    state.history.push(summary);
+    state.daily = newDaily(state.money);
+    return summary;
+  }
+
+  function resetGame(clearStored = true) {
+    closeAllModals(); clearToasts();
+    state.money = 750; state.income = 0; state.expense = 0; state.clock = 0;
+    state.over = false; state.paused = false;
+    state.games = new Set(['Counter-Strike 1.6', 'PES 4']);
+    state.stock = {};
+    for (const k of Object.keys(MENU)) state.stock[k] = 5;
+    state.daily = newDaily(state.money);
+    state.history = []; state.people = []; state.questions = []; state.orders = [];
+    state.seats = ['PC', 'PC', 'PC', 'PS2'].map((kind) => ({ kind, user: null, broken: false, level: 1 }));
+    state.stats = createDefaultStats(state.money);
+    state.unlockedBadges = new Map(); state.unseenBadges = 0;
+    if (clearStored) clearAutoSave();
+    ChiptuneMusic.sync();
+    setLog('2004 yılı. 3D kafen açıldı! Masalara tıklayarak oynayabilir veya kamerayı döndürebilirsin.');
+    render();
+  }
+
+  function arrive() {
+    const free = state.seats.filter((s) => !s.user && !s.broken && [...state.games].some((g) => CATALOG[g][0] === s.kind));
+    if (!free.length) return false;
+    const s = pick(free);
+    const game = pick([...state.games].filter((g) => CATALOG[g][0] === s.kind));
+    const p = { name: pick(CUSTOMER_NAMES), color: pick(SHIRT_COLORS), mood: Math.min(100, 75 + (s.level - 1) * 5), time: randInt(12, 25), game, speech: 'Selam!' };
+    s.user = p; state.people.push(p);
+    setLog(`${p.name} geldi: ${game} (${s.kind} Sv.${s.level})`);
+    return true;
+  }
+
+  function removeCustomer(p) {
+    state.people = state.people.filter((x) => x !== p);
+    state.questions = state.questions.filter((q) => q[0] !== p);
+    state.orders = state.orders.filter((o) => o[0] !== p);
+  }
+
+  function tick() {
+    if (state.over || state.paused) return;
+    state.clock += 1;
+    const sfxRank = { arrive: 1, question: 2, order: 3, pay: 4, broken: 5, dayEnd: 6, bankrupt: 7 };
+    let tickSfx = null;
+    const queueSfx = (name) => { if (!tickSfx || sfxRank[name] > sfxRank[tickSfx]) tickSfx = name; };
+
+    if (Math.random() < 0.42 && arrive()) queueSfx('arrive');
+
+    const working = state.seats.filter((s) => !s.broken);
+    if (working.length && Math.random() < 0.045) {
+      const s = pick(working);
+      if (Math.random() >= { 1: 0, 2: 0.5, 3: 0.8 }[s.level]) {
+        s.broken = true;
+        const issue = s.kind === 'PC' ? pick(PC_ISSUES) : pick(PS2_ISSUES);
+        const sIdx = state.seats.indexOf(s);
+        Cafe3D.spawnPopup(sIdx, 'ARIZA!', 'warn');
+        if (s.user) {
+          const p = s.user; p.mood = Math.max(0, p.mood - 25); s.user = null; removeCustomer(p);
+          setLog(`${s.kind} bozuldu (${issue}) ${p.name} kalktı. Tıklayıp tamir et!`);
+        } else {
+          setLog(`Boş ${s.kind} bozuldu (${issue}) Tıklayıp tamir et!`);
+        }
+        queueSfx('broken');
+      }
+    }
+
+    const menuKeys = Object.keys(MENU);
+    for (const s of state.seats) {
+      const p = s.user;
+      if (!p) continue;
+      p.time -= 1;
+      const hasQ = state.questions.some((q) => q[0] === p);
+      const hasO = state.orders.some((o) => o[0] === p);
+      if (!hasQ && !hasO) {
+        p.speech = '';
+        if (Math.random() < 0.13) {
+          p.mood = Math.max(0, p.mood - 20);
+          p.speech = p.mood < 40 ? 'Of! Yine yenildim!' : 'Güzel maç!';
+        } else if (Math.random() < 0.09) {
+          const qPool = ['Biraz daha süre?', 'Yeni CD alır mısın?'];
+          if (s.level < 3) qPool.push('Oyun çok kasıyor!');
+          const q = pick(qPool); state.questions.push([p, q]); p.speech = q; queueSfx('question');
+        } else if (Math.random() < 0.08) {
+          const item = pick(menuKeys); state.orders.push([p, item]); p.speech = `${item} alabilir miyim?`; queueSfx('order');
+        }
+      }
+      if (p.time <= 0) {
+        const pay = (s.kind === 'PC' ? 18 : 25) + (s.level - 1) * (s.kind === 'PC' ? 7 : 9) + (p.mood >= 80 ? 5 : 0);
+        const sIdx = state.seats.indexOf(s);
+        state.money += pay; state.income += pay; state.daily.oturum += pay; state.daily.musteri += 1; state.stats.customersServed += 1;
+        Cafe3D.spawnPopup(sIdx, `+${pay} TL`);
+        Cafe3D.spawnParticles({ x: -8.6 + (sIdx % 6) * 2.9, y: 0.4, z: Math.floor(sIdx / 6) === 0 ? -3.2 : 1.9 }, 0xf6da8b, 10, 1.5);
+        s.user = null; removeCustomer(p);
+        setLog(`${p.name} ayrıldı, ${pay} TL ödedi (${s.kind} Sv.${s.level}).`);
+        queueSfx('pay');
+      }
+    }
+
+    if (state.clock % 60 === 0) {
+      const cost = 65 + state.seats.length * 12;
+      state.money -= cost; state.expense += cost; state.daily.kira += cost;
+      const summary = finalizeDay();
+      if (state.money < 0) {
+        state.over = true; ChiptuneMusic.sync();
+        setLog(`Kira ve elektrik (${cost} TL) sonrası İFLAS! Yeniden başlat.`);
+        SoundFX.play('bankrupt');
+      } else {
+        setLog(`Gün ${summary.gun} sona erdi! Kira ve elektrik: ${cost} TL`);
+        SoundFX.play('dayEnd');
+      }
+      checkBadges(false); autoSave(); render(); openReport(true); return;
+    }
+
+    if (state.money < 0) { state.over = true; ChiptuneMusic.sync(); setLog('İFLAS! Yeniden başlat.'); queueSfx('bankrupt'); }
+    if (tickSfx) SoundFX.play(tickSfx);
+    checkBadges(false); autoSave(); render();
+  }
+
+  function buy(price, action, cat = 'diger', soundName = 'buy') {
+    if (state.over) { SoundFX.play('error', true); return false; }
+    if (state.money < price) { SoundFX.play('error', true); showNotice('Market', 'Yetersiz para.'); return false; }
+    state.money -= price; state.expense += price;
+    if (Object.prototype.hasOwnProperty.call(state.daily, cat)) state.daily[cat] += price;
+    action(); SoundFX.play(soundName, true); checkBadges(false); autoSave(); render();
+    return true;
+  }
+
+  /* -------------------- MODALLAR -------------------- */
+  function openShop() {
+    SoundFX.play('click', true);
+    const cols = el('div', { className: 'cols-2' });
+    const stacks = {};
+    for (const kind of ['PC', 'PS2']) {
+      const box = el('div', { className: 'group-box' });
+      box.appendChild(el('h4', { className: 'group-title', text: `${kind} Oyunları` }));
+      const st = el('div', { className: 'list-stack' });
+      box.appendChild(st); cols.appendChild(box); stacks[kind] = st;
+    }
+    for (const [game, [kind, price]] of Object.entries(CATALOG)) {
+      const b = el('button', { className: 'item-btn' });
+      const syncBtn = () => {
+        b.textContent = '';
+        if (state.games.has(game)) { b.disabled = true; b.appendChild(el('span', { text: `${game} — Satın alındı` })); }
+        else { b.disabled = false; b.appendChild(el('span', { text: game })); b.appendChild(el('span', { text: `${price} TL` })); }
+      };
+      syncBtn();
+      b.addEventListener('click', () => { if (!state.games.has(game)) buy(price, () => state.games.add(game), 'oyun_cd'); syncBtn(); });
+      stacks[kind].appendChild(b);
+    }
+    openModal({ title: '2004 — Oyun CD marketi', body: cols });
+  }
+
+  function openCanteenShop() {
+    SoundFX.play('click', true);
+    const wrap = el('div');
+    const cols = el('div', { className: 'cols-2' });
+    const drinkBox = el('div', { className: 'group-box' }, [el('h4', { className: 'group-title', text: 'İçecekler' })]);
+    const foodBox = el('div', { className: 'group-box' }, [el('h4', { className: 'group-title', text: 'Yiyecekler' })]);
+    cols.appendChild(drinkBox); cols.appendChild(foodBox); wrap.appendChild(cols);
+    const labels = {};
+    const refillBtn = el('button', { className: 'btn btn-gold', style: 'width:100%; margin-top:10px;' });
+
+    function refresh() {
+      for (const [it, lbl] of Object.entries(labels)) {
+        const qty = state.stock[it];
+        lbl.className = 'stock-label ' + (qty === 0 ? 'stock-zero' : (qty <= 2 ? 'stock-low' : 'stock-ok'));
+        lbl.textContent = `${it} — Stok: ${qty} (${MENU[it]} TL)`;
+      }
+      const lowItems = Object.keys(MENU).filter((it) => state.stock[it] <= 2);
+      if (!lowItems.length) { refillBtn.disabled = true; refillBtn.textContent = 'Tüm stoklar iyi durumda'; }
+      else {
+        const total = lowItems.reduce((sum, it) => sum + WHOLESALE[it][1], 0);
+        refillBtn.disabled = false;
+        refillBtn.textContent = `Azalanları (${lowItems.length} çeşit) toptan yenile — ${total} TL`;
+      }
+    }
+
+    refillBtn.addEventListener('click', () => {
+      const lowItems = Object.keys(MENU).filter((it) => state.stock[it] <= 2);
+      if (!lowItems.length) return;
+      const total = lowItems.reduce((sum, it) => sum + WHOLESALE[it][1], 0);
+      buy(total, () => {
+        for (const it of lowItems) state.stock[it] += WHOLESALE[it][0];
+        state.stats.wholesaleRefills += 1;
+        setLog(`${lowItems.length} ürünün stoğu toptan yenilendi (-${total} TL).`);
+        refresh();
+      }, 'kantin_alis');
+    });
+
+    for (const it of Object.keys(MENU)) {
+      const [packQty, packCost] = WHOLESALE[it];
+      const lbl = el('span', { className: 'stock-label' }); labels[it] = lbl;
+      (DRINKS.has(it) ? drinkBox : foodBox).appendChild(el('div', { className: 'stock-row' }, [
+        lbl,
+        el('button', { className: 'btn', text: `+${packQty} al (${packCost} TL)`, style: 'padding:5px 8px; font-size:11.5px;', onClick: () => buy(packCost, () => { state.stock[it] += packQty; setLog(`${packQty} adet ${it} eklendi (-${packCost} TL).`); refresh(); }, 'kantin_alis') }),
+      ]));
+    }
+    wrap.appendChild(refillBtn); refresh();
+    openModal({ title: 'Kantin Deposu — Stok ve Toptan Alış', body: wrap });
+  }
+
+  function openHardware() {
+    SoundFX.play('click', true);
+    const wrap = el('div');
+    const buyBox = el('div', { className: 'group-box', style: 'margin-bottom:10px;' }, [el('h4', { className: 'group-title', text: 'Yeni Makine Satın Al (Maks. 12)' })]);
+    const buyRow = el('div', { className: 'modal-actions', style: 'margin-top:4px;' });
+    buyBox.appendChild(buyRow);
+    const upgBox = el('div', { className: 'group-box' }, [el('h4', { className: 'group-title', text: 'Mevcut Makineleri Yükselt (Sv.1 → Sv.3)' })]);
+    const upgList = el('div', { className: 'list-stack' });
+    upgBox.appendChild(upgList);
+
+    function refreshUpgrades() {
+      upgList.textContent = '';
+      state.seats.forEach((s, i) => {
+        const curName = UPGRADES[s.kind][s.level][0];
+        const row = el('div', { className: 'stock-row' }, [el('span', { className: 'stock-label', text: `${i + 1}. ${s.kind} [Sv.${s.level} — ${curName}]` })]);
+        if (s.level < 3) {
+          const [nextName, upgCost] = UPGRADES[s.kind][s.level + 1];
+          row.appendChild(el('button', {
+            className: 'btn', style: 'padding:5px 9px; font-size:12px;', text: `Sv.${s.level + 1}: ${nextName} (${upgCost} TL)`,
+            onClick: () => buy(upgCost, () => { s.level += 1; setLog(`${i + 1}. ${s.kind} Sv.${s.level} oldu!`); refreshUpgrades(); }, 'donanim'),
+          }));
+        } else row.appendChild(el('button', { className: 'btn', disabled: true, text: 'Maks. Sv.3' }));
+        upgList.appendChild(row);
+      });
+    }
+
+    for (const [kind, price] of [['PC', 280], ['PS2', 350]]) {
+      buyRow.appendChild(el('button', {
+        className: 'btn btn-gold', text: `Yeni ${kind} satın al — ${price} TL`,
+        onClick: () => {
+          if (state.seats.length >= 12) { SoundFX.play('error', true); showNotice('Market', 'Kafe dolu!'); return; }
+          buy(price, () => { state.seats.push({ kind, user: null, broken: false, level: 1 }); refreshUpgrades(); }, 'donanim');
+        },
+      }));
+    }
+    wrap.appendChild(buyBox); wrap.appendChild(upgBox); refreshUpgrades();
+    openModal({ title: 'Donanım marketi — Alım ve Yükseltme', body: wrap });
+  }
+
+  function openRepair(seat = null) {
+    if (state.over) { SoundFX.play('error', true); return; }
+    const target = seat || state.seats.find((s) => s.broken);
+    if (!target || !target.broken) { SoundFX.play('click', true); setLog('Şu anda bozuk makine yok.'); return; }
+    SoundFX.play('click', true);
+    const sIdx = state.seats.indexOf(target);
+    const idx = sIdx + 1;
+    const cost = target.kind === 'PC' ? 40 : 50;
+    let clicks = 0;
+
+    const diyBtn = el('button', { className: 'btn btn-gold', style: 'width:100%;', text: 'Kendin tamir et (Ücretsiz — 3 tık kaldı)' });
+    const fastBtn = el('button', { className: 'btn', style: 'width:100%;', text: `Tamirci çağır (Hızlı — ${cost} TL)` });
+    const m = openModal({
+      title: `${idx}. ${target.kind} tamiri`, className: 'narrow',
+      body: el('div', {}, [el('div', { className: 'modal-msg', text: `${idx}. ${target.kind} arızalandı!` }), el('div', { className: 'list-stack' }, [diyBtn, fastBtn])]),
+    });
+
+    diyBtn.addEventListener('click', () => {
+      if (!target.broken) { m.close(); return; }
+      clicks += 1;
+      const left = 3 - clicks;
+      if (left > 0) { SoundFX.play('repairTap', true); diyBtn.textContent = `Kendin tamir et (Ücretsiz — ${left} tık kaldı)`; }
+      else {
+        target.broken = false; state.stats.diyRepairs += 1;
+        SoundFX.play('repairDone', true);
+        Cafe3D.spawnPopup(sIdx, 'TAMİR EDİLDİ!', 'repair');
+        Cafe3D.spawnParticles({ x: -8.6 + (sIdx % 6) * 2.9, y: 0.4, z: Math.floor(sIdx / 6) === 0 ? -3.2 : 1.9 }, 0x44ddff, 12, 1.4);
+        setLog(`${idx}. ${target.kind} tamir edildi!`);
+        checkBadges(false); autoSave(); m.close(); render();
+      }
+    });
+
+    fastBtn.addEventListener('click', () => {
+      if (!target.broken) { m.close(); return; }
+      if (state.money < cost) { SoundFX.play('error', true); showNotice('Tamir', 'Yetersiz para!'); return; }
+      buy(cost, () => {
+        target.broken = false; state.stats.paidRepairs += 1;
+        Cafe3D.spawnPopup(sIdx, 'TAMİR EDİLDİ!', 'repair');
+        Cafe3D.spawnParticles({ x: -8.6 + (sIdx % 6) * 2.9, y: 0.4, z: Math.floor(sIdx / 6) === 0 ? -3.2 : 1.9 }, 0x44ddff, 12, 1.4);
+        setLog(`${idx}. ${target.kind} tamirciyle tamir edildi (-${cost} TL).`);
+        m.close();
+      }, 'tamir', 'repairDone');
+    });
+  }
+
+  function openServe(customer = null) {
+    if (state.over) { SoundFX.play('error', true); return; }
+    if (!state.orders.length) { SoundFX.play('click', true); setLog('Bekleyen sipariş yok.'); return; }
+    SoundFX.play('click', true);
+    let order = customer ? state.orders.find((o) => o[0] === customer) : state.orders[0];
+    if (!order) order = state.orders[0];
+    const [p, item] = order;
+    const price = MENU[item];
+    const stockQty = state.stock[item];
+    const stack = el('div', { className: 'list-stack' });
+    const m = openModal({
+      title: `${p.name} sipariş veriyor`, className: 'narrow',
+      body: el('div', {}, [el('div', { className: 'modal-msg', text: `${item} istiyor (${price} TL)` }), el('div', { className: 'modal-sub ' + (stockQty === 0 ? 'stock-zero' : ''), text: `Depo stoğu: ${stockQty} adet` }), stack]),
+    });
+
+    function deliver(ok) {
+      const idx = state.orders.findIndex((o) => o[0] === p && o[1] === item);
+      if (idx !== -1) {
+        if (ok) {
+          if (state.stock[item] <= 0) { SoundFX.play('error', true); showNotice('Kantin', `${item} tükendi!`); return; }
+          state.stock[item] -= 1; state.orders.splice(idx, 1);
+          state.money += price; state.income += price; state.daily.kantin += price; state.daily.urun += 1; state.stats.canteenSales += 1;
+          p.mood = Math.min(100, p.mood + 15); p.speech = DRINKS.has(item) ? 'Oh, ferahladım!' : 'Eline sağlık!';
+          const seatIdx = state.seats.findIndex((s) => s.user === p);
+          if (seatIdx !== -1) Cafe3D.spawnPopup(seatIdx, `+${price} TL`);
+          setLog(`${p.name} ${item} aldı (+${price} TL).`); SoundFX.play('serve', true);
+        } else {
+          state.orders.splice(idx, 1); p.mood = Math.max(0, p.mood - 15); p.speech = 'Peki...';
+          SoundFX.play('replyBad', true);
+        }
+        checkBadges(false); autoSave();
+      }
+      m.close(); render();
+    }
+
+    if (stockQty > 0) stack.appendChild(el('button', { className: 'btn btn-save', text: `${item} ver (+${price} TL | Kalan: ${stockQty - 1})`, onClick: () => deliver(true) }));
+    else {
+      stack.appendChild(el('button', { className: 'btn', disabled: true, text: `${item} tükendi! (Stok: 0)` }));
+      stack.appendChild(el('button', { className: 'btn btn-gold', text: 'Kantin deposunu aç', onClick: () => { m.close(); openCanteenShop(); } }));
+    }
+    stack.appendChild(el('button', { className: 'btn', text: 'Maalesef şu an yok', onClick: () => deliver(false) }));
+  }
+
+  function openAnswer(customer = null) {
+    if (!state.questions.length) { SoundFX.play('click', true); setLog('Bekleyen soru yok.'); return; }
+    SoundFX.play('click', true);
+    let qPair = customer ? state.questions.find((q) => q[0] === customer) : state.questions[0];
+    if (!qPair) qPair = state.questions[0];
+    const [p, q] = qPair;
+    const stack = el('div', { className: 'list-stack' });
+    const m = openModal({ title: `${p.name} soruyor`, className: 'narrow', body: el('div', {}, [el('div', { className: 'modal-msg', text: q }), stack]) });
+    QUESTION_OPTIONS[q].forEach((label, i) => {
+      stack.appendChild(el('button', {
+        className: i === 0 ? 'btn btn-save' : 'btn', text: label,
+        onClick: () => {
+          const idx = state.questions.findIndex((x) => x[0] === p && x[1] === q);
+          if (idx !== -1) {
+            const ok = i === 0; state.questions.splice(idx, 1);
+            p.mood = Math.min(100, Math.max(0, p.mood + (ok ? 25 : -20)));
+            p.speech = ok ? 'Teşekkürler!' : 'Peki...';
+            if (ok) { state.stats.questionsAnsweredGood += 1; if (q === 'Biraz daha süre?') p.time += 5; }
+            SoundFX.play(ok ? 'replyGood' : 'replyBad', true);
+            checkBadges(false); autoSave();
+          }
+          m.close(); render();
+        },
+      }));
+    });
+  }
+
+  function handleSeatClick(s) {
+    if (s.broken) openRepair(s);
+    else if (!s.user) openMiniGame(s);
+    else if (state.orders.some((o) => o[0] === s.user)) openServe(s.user);
+    else openAnswer(s.user);
+  }
+
+  function openMiniGame(seat = null) {
+    if (state.over) { SoundFX.play('error', true); return; }
+    if (!(seat || state.seats.find((s) => !s.user && !s.broken))) { SoundFX.play('error', true); setLog('Boş ve sağlam makine yok!'); return; }
+    SoundFX.play('click', true);
+    const canvas = el('canvas', { className: 'mini-canvas', width: '380', height: '260' });
+    const ctx = canvas.getContext('2d');
+    const scoreLbl = el('div', { className: 'modal-sub', style: 'margin-top:8px;', text: `Puan: 0 — 20 saniye (Rekor: ${state.stats.miniGameBest})` });
+    let score = 0, timeLeft = 20, active = true, box = { x: 100, y: 80, s: 28 };
+    const drawTarget = () => {
+      ctx.fillStyle = '#172b24'; ctx.fillRect(0, 0, 380, 260);
+      ctx.fillStyle = '#e4a04b'; ctx.fillRect(box.x, box.y, box.s, box.s);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.strokeRect(box.x, box.y, box.s, box.s);
+    };
+    const spawn = () => { box = { x: randInt(10, 340), y: randInt(10, 220), s: 28 }; drawTarget(); };
+    const endMini = () => {
+      if (!active) return; active = false; clearInterval(timerId);
+      state.stats.miniGamePlays += 1;
+      const isRec = score > state.stats.miniGameBest;
+      if (isRec) state.stats.miniGameBest = score;
+      SoundFX.play('miniEnd');
+      ctx.fillStyle = '#172b24'; ctx.fillRect(0, 0, 380, 260);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 18px Courier New, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`Oyun bitti! Puan: ${score}`, 190, 122);
+      ctx.fillStyle = '#f6da8b'; ctx.font = 'bold 13px Courier New, monospace';
+      ctx.fillText(isRec ? `YENİ REKOR: ${state.stats.miniGameBest}` : `Rekor: ${state.stats.miniGameBest}`, 190, 150);
+      scoreLbl.textContent = `Oyun bitti! Puan: ${score} (Rekor: ${state.stats.miniGameBest})`;
+      checkBadges(false); autoSave(); render();
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!active) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      if (x >= box.x - 6 && x <= box.x + box.s + 6 && y >= box.y - 6 && y <= box.y + box.s + 6) {
+        score += 1; SoundFX.play('hit', true);
+        scoreLbl.textContent = `Puan: ${score} — ${timeLeft} saniye (Rekor: ${state.stats.miniGameBest})`;
+        spawn();
+      }
+    });
+    const timerId = setInterval(() => {
+      timeLeft -= 1;
+      if (timeLeft <= 0) endMini();
+      else scoreLbl.textContent = `Puan: ${score} — ${timeLeft} saniye (Rekor: ${state.stats.miniGameBest})`;
+    }, 1000);
+    spawn();
+    openModal({ title: 'Retro mini oyun — Hedef vur', className: 'narrow', body: el('div', {}, [canvas, scoreLbl]), onClose: () => { active = false; clearInterval(timerId); } });
+  }
+
+  function openBadges() {
+    SoundFX.play('click', true);
+    state.unseenBadges = 0; updateBadgesButton();
+    let activeFilter = 'Tümü';
+    const filters = ['Tümü', 'Açılan', 'Kilitli', 'Kafe', 'Ekonomi', 'Kantin', 'Teknik'];
+    const wrap = el('div');
+    const summaryCount = el('span'); const summaryPct = el('span');
+    const overallFill = el('div', { className: 'overall-fill' });
+    wrap.appendChild(el('div', { className: 'badges-summary' }, [
+      el('div', { className: 'badges-summary-top' }, [summaryCount, summaryPct]),
+      el('div', { className: 'overall-track' }, [overallFill]),
+    ]));
+    const filterRow = el('div', { className: 'filter-row' });
+    const grid = el('div', { className: 'badges-grid' });
+    const actions = el('div', { className: 'modal-actions' });
+    wrap.appendChild(filterRow); wrap.appendChild(grid); wrap.appendChild(actions);
+
+    function renderFilterPills() {
+      filterRow.textContent = '';
+      for (const f of filters) {
+        filterRow.appendChild(el('button', { className: 'filter-pill' + (activeFilter === f ? ' active' : ''), text: f, onClick: () => { SoundFX.play('click', true); activeFilter = f; renderFilterPills(); renderGrid(); } }));
+      }
+    }
+    function renderGrid() {
+      syncDerivedStats();
+      const cnt = state.unlockedBadges.size; const pct = Math.round((cnt / BADGES.length) * 100);
+      summaryCount.textContent = `AÇILAN ROZETLER: ${cnt} / ${BADGES.length}`; summaryPct.textContent = `%${pct}`; overallFill.style.width = `${pct}%`;
+      grid.textContent = '';
+      const filtered = BADGES.filter((b) => activeFilter === 'Tümü' ? true : (activeFilter === 'Açılan' ? state.unlockedBadges.has(b.id) : (activeFilter === 'Kilitli' ? !state.unlockedBadges.has(b.id) : b.cat === activeFilter)));
+      if (!filtered.length) { grid.appendChild(el('div', { style: 'grid-column:1/-1;text-align:center;padding:18px;color:#aeb8c7;', text: 'Bu filtrede rozet yok.' })); return; }
+      for (const b of filtered) {
+        const info = state.unlockedBadges.get(b.id); const unlocked = Boolean(info);
+        const card = el('div', { className: 'badge-card ' + (unlocked ? 'unlocked' : 'locked') }, [el('div', { className: 'badge-medal' }, [createBadgeIcon(b.icon, unlocked, b.color)])]);
+        const infoBox = el('div', { className: 'badge-info' }, [
+          el('div', { className: 'badge-head' }, [el('span', { className: 'badge-title', text: b.title }), el('span', { className: 'badge-cat', text: b.cat })]),
+          el('div', { className: 'badge-desc', text: b.desc }),
+        ]);
+        if (unlocked) infoBox.appendChild(el('div', { className: 'badge-meta', text: `Açıldı • Gün ${info.day || 1}` }));
+        else {
+          const [curRaw, target] = b.progress(state); const cur = Math.max(0, Math.min(target, curRaw));
+          infoBox.appendChild(el('div', { className: 'badge-progress' }, [el('div', { className: 'badge-progress-track' }, [el('div', { className: 'badge-progress-fill', style: `width:${Math.round((cur / target) * 100)}%` })]), el('span', { text: `${cur}/${target}` })]));
+        }
+        card.appendChild(infoBox); grid.appendChild(card);
+      }
+    }
+    const m = openModal({ title: 'Thraphy — Başarımlar ve Rozetler', className: 'dark', body: wrap });
+    actions.appendChild(el('button', { className: 'btn', text: 'Kapat', onClick: () => { SoundFX.play('click', true); m.close(); } }));
+    renderFilterPills(); renderGrid();
+  }
+
+  function drawTrendChart(canvas, entries, mode, selectedIdx, hoverIdx) {
+    const cssW = Math.max(240, canvas.clientWidth || 520);
+    const cssH = canvas.clientHeight || 185;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#131720'; ctx.fillRect(0, 0, cssW, cssH);
+
+    const pad = { top: 24, right: 16, bottom: 28, left: 52 };
+    const plotW = Math.max(60, cssW - pad.left - pad.right);
+    const plotH = Math.max(60, cssH - pad.top - pad.bottom);
+    let minVal = 0, maxVal = 100;
+    if (mode === 'net') {
+      const vals = entries.map((r) => r.net);
+      minVal = Math.min(0, ...vals); maxVal = Math.max(0, ...vals);
+      const span = Math.max(60, maxVal - minVal);
+      minVal = minVal < 0 ? minVal - span * 0.16 : Math.min(0, -span * 0.12);
+      maxVal = maxVal > 0 ? maxVal + span * 0.16 : Math.max(0, span * 0.12);
+    } else if (mode === 'inout') {
+      minVal = 0; maxVal = Math.max(100, ...entries.flatMap((r) => [r.gelir, r.gider])) * 1.16;
+    } else {
+      const vals = entries.map((r) => r.bitis);
+      minVal = Math.min(0, ...vals); maxVal = Math.max(800, ...vals);
+      const span = Math.max(100, maxVal - minVal);
+      minVal = minVal < 0 ? minVal - span * 0.12 : 0; maxVal += span * 0.12;
+    }
+    const range = Math.max(1, maxVal - minVal);
+    const valToY = (v) => pad.top + plotH - ((v - minVal) / range) * plotH;
+    const n = entries.length;
+    const idxToX = (i) => (n === 1 ? pad.left + plotW / 2 : pad.left + (i / (n - 1)) * plotW);
+
+    ctx.font = '10px Courier New, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let g = 0; g <= 4; g++) {
+      const v = minVal + (range * g) / 4; const y = valToY(v);
+      ctx.strokeStyle = '#222836'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + plotW, y); ctx.stroke();
+      ctx.fillStyle = '#8d99ab'; ctx.fillText(`${Math.round(v)}`, pad.left - 6, y);
+    }
+    const zeroY = valToY(0);
+    if (zeroY >= pad.top - 1 && zeroY <= pad.top + plotH + 1) {
+      ctx.save(); ctx.strokeStyle = mode === 'net' ? '#8c96a8' : '#4a5468'; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.left, zeroY); ctx.lineTo(pad.left + plotW, zeroY); ctx.stroke(); ctx.restore();
+    }
+    const hiIdx = (hoverIdx != null && hoverIdx >= 0 && hoverIdx < n) ? hoverIdx : selectedIdx;
+    const drawSeries = (key, col) => {
+      for (let i = 0; i < n - 1; i++) {
+        ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+        if (entries[i + 1].durum === 'Devam Ediyor') ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(idxToX(i), valToY(entries[i][key])); ctx.lineTo(idxToX(i + 1), valToY(entries[i + 1][key])); ctx.stroke(); ctx.restore();
+      }
+      for (let i = 0; i < n; i++) {
+        const x = idxToX(i), y = valToY(entries[i][key]), isSel = i === hiIdx;
+        ctx.beginPath(); ctx.arc(x, y, isSel ? 4.5 : 3.3, 0, Math.PI * 2);
+        ctx.fillStyle = entries[i].durum === 'Devam Ediyor' ? '#131720' : col; ctx.fill();
+        ctx.lineWidth = 1.8; ctx.strokeStyle = isSel ? '#f6da8b' : col; ctx.stroke();
+      }
+    };
+    if (mode === 'net') drawSeries('net', '#7ef08a');
+    else if (mode === 'inout') { drawSeries('gelir', '#7ef08a'); drawSeries('gider', '#ff8b8b'); }
+    else drawSeries('bitis', '#67c9ff');
+
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let i = 0; i < n; i++) {
+      if (i === 0 || i === n - 1 || i === hiIdx || i % Math.max(1, Math.ceil(n / 8)) === 0) {
+        ctx.fillStyle = i === hiIdx ? '#f6da8b' : '#8d99ab';
+        ctx.fillText(`G${entries[i].gun}`, idxToX(i), pad.top + plotH + 8);
+      }
+    }
+    return entries.map((rec, i) => ({ x: idxToX(i), idx: i, rec }));
+  }
+
+  function openReport(endOfDay = false) {
+    if (state.reportOpen) return;
+    if (!endOfDay) SoundFX.play('click', true);
+    const entries = [...state.history];
+    if (!endOfDay) entries.push(buildSummary(Math.floor(state.clock / 60) + 1, state.daily, 'Devam Ediyor', state.money));
+    if (!entries.length) return;
+    state.paused = true; state.reportOpen = true;
+    let idx = entries.length - 1, hoverIdx = null, plotPoints = [];
+    const headerTitle = el('h3'), statusLbl = el('div', { style: 'font-size:12px;font-weight:700;' });
+    const incVals = {}, expVals = {};
+    const incBox = el('div', { className: 'report-box inc' }, [el('h4', { text: 'Gelirler' })]);
+    for (const [k, label] of [['oturum', 'Oturum ücretleri'], ['kantin', 'Kantin satışları'], ['gelir', 'Toplam Gelir']]) {
+      const v = el('span', { className: 'rep-val' }); incVals[k] = v;
+      incBox.appendChild(el('div', { className: 'rep-row' + (k === 'gelir' ? ' total' : '') }, [el('span', { text: label }), v]));
+    }
+    const expBox = el('div', { className: 'report-box exp' }, [el('h4', { text: 'Giderler' })]);
+    for (const [k, label] of [['oyun_cd', 'Oyun CD'], ['donanim', 'Donanım'], ['kantin_alis', 'Kantin alış'], ['tamir', 'Tamirci'], ['kira', 'Kira/Elektrik'], ['gider', 'Toplam Gider']]) {
+      const v = el('span', { className: 'rep-val' }); expVals[k] = v;
+      expBox.appendChild(el('div', { className: 'rep-row' + (k === 'gider' ? ' total' : '') }, [el('span', { text: label }), v]));
+    }
+    const incBar = el('div', { className: 'bar-fill-inc' }), expBar = el('div', { className: 'bar-fill-exp' });
+    const incBarTxt = el('span', { style: 'text-align:right;' }), expBarTxt = el('span', { style: 'text-align:right;' });
+    const trendTabs = el('div', { className: 'trend-tabs' });
+    const trendCanvas = el('canvas', { className: 'trend-canvas' });
+    const trendReadout = el('div', { className: 'trend-readout' });
+    const netLbl = el('div', { className: 'rep-net' }), cashLbl = el('div', { className: 'rep-meta' }), statLbl = el('div', { className: 'rep-meta', style: 'color:#b8c4d4;' });
+    const prevBtn = el('button', { className: 'btn', text: '◀ Önceki', onClick: () => { if (idx > 0) { SoundFX.play('click', true); idx -= 1; renderPage(); } } });
+    const nextBtn = el('button', { className: 'btn', text: 'Sonraki ▶', onClick: () => { if (idx < entries.length - 1) { SoundFX.play('click', true); idx += 1; renderPage(); } } });
+    const pageLbl = el('span', { style: 'min-width:95px;text-align:center;' });
+    const actions = el('div', { className: 'modal-actions' });
+
+    const body = el('div', {}, [
+      el('div', { className: 'report-header' }, [headerTitle, statusLbl]),
+      el('div', { className: 'cols-2' }, [incBox, expBox]),
+      el('div', { className: 'rep-chart' }, [
+        el('div', { className: 'bar-row' }, [el('span', { style: 'color:#7ef08a;font-weight:700;', text: 'GELİR' }), el('div', { className: 'bar-track' }, [incBar]), incBarTxt]),
+        el('div', { className: 'bar-row' }, [el('span', { style: 'color:#ff8b8b;font-weight:700;', text: 'GİDER' }), el('div', { className: 'bar-track' }, [expBar]), expBarTxt]),
+      ]),
+      el('div', { className: 'trend-section' }, [el('div', { className: 'trend-head' }, [el('span', { className: 'trend-title', text: 'GÜNLÜK TREND ÇİZGİ GRAFİĞİ' }), trendTabs]), el('div', { className: 'trend-canvas-wrap' }, [trendCanvas]), trendReadout]),
+      el('div', { className: 'rep-summary' }, [netLbl, cashLbl, statLbl]),
+      el('div', { className: 'rep-nav' }, [prevBtn, pageLbl, nextBtn]),
+      actions,
+    ]);
+
+    function renderTrendTabs() {
+      trendTabs.textContent = '';
+      for (const [mKey, label] of [['net', 'Net Kâr/Zarar'], ['inout', 'Gelir / Gider'], ['cash', 'Kasa Akışı']]) {
+        trendTabs.appendChild(el('button', { className: 'trend-tab' + (state.trendMode === mKey ? ' active' : ''), text: label, onClick: () => { SoundFX.play('click', true); state.trendMode = mKey; renderTrendTabs(); redrawTrend(); } }));
+      }
+    }
+    function redrawTrend() {
+      plotPoints = drawTrendChart(trendCanvas, entries, state.trendMode, idx, hoverIdx);
+      const rec = entries[hoverIdx != null ? hoverIdx : idx];
+      if (rec) trendReadout.textContent = `Gün ${rec.gun}: Net ${rec.net >= 0 ? '+' : ''}${rec.net} TL | Gelir ${rec.gelir} | Gider ${rec.gider} | Kasa ${rec.bitis} TL`;
+    }
+    trendCanvas.addEventListener('pointermove', (e) => {
+      if (!plotPoints.length) return;
+      const rect = trendCanvas.getBoundingClientRect(); const x = e.clientX - rect.left;
+      let bi = 0, bd = Infinity;
+      for (const pt of plotPoints) { const d = Math.abs(pt.x - x); if (d < bd) { bd = d; bi = pt.idx; } }
+      if (bi !== hoverIdx) { hoverIdx = bi; redrawTrend(); }
+    });
+    trendCanvas.addEventListener('pointerleave', () => { if (hoverIdx !== null) { hoverIdx = null; redrawTrend(); } });
+    trendCanvas.addEventListener('click', (e) => {
+      if (!plotPoints.length) return;
+      const rect = trendCanvas.getBoundingClientRect(); const x = e.clientX - rect.left;
+      let bi = idx, bd = Infinity;
+      for (const pt of plotPoints) { const d = Math.abs(pt.x - x); if (d < bd) { bd = d; bi = pt.idx; } }
+      if (bi !== idx) { SoundFX.play('click', true); idx = bi; hoverIdx = null; renderPage(); }
+    });
+
+    function renderPage() {
+      const rec = entries[idx];
+      headerTitle.textContent = `THRAPHY • ${rec.gun}. GÜN RAPORU`;
+      statusLbl.textContent = `Durum: ${rec.durum}`;
+      statusLbl.style.color = rec.durum === 'İFLAS!' ? '#ff6b6b' : (rec.durum === 'Tamamlandı' ? '#7ef08a' : '#ffd859');
+      for (const [k, node] of Object.entries(incVals)) node.textContent = `${rec[k]} TL`;
+      for (const [k, node] of Object.entries(expVals)) node.textContent = `${rec[k]} TL`;
+      const top = Math.max(rec.gelir, rec.gider, 1);
+      incBar.style.width = `${Math.round((rec.gelir / top) * 100)}%`; expBar.style.width = `${Math.round((rec.gider / top) * 100)}%`;
+      incBarTxt.textContent = `${rec.gelir} TL`; expBarTxt.textContent = `${rec.gider} TL`;
+      netLbl.textContent = `Net Kâr / Zarar: ${rec.net >= 0 ? '+' : ''}${rec.net} TL`;
+      netLbl.style.color = rec.net >= 0 ? '#7ef08a' : '#ff6b6b';
+      cashLbl.textContent = `Kasa: ${rec.baslangic} TL → ${rec.bitis} TL`;
+      statLbl.textContent = `Müşteri: ${rec.musteri} • Kantin: ${rec.urun} • Rozet: ${state.unlockedBadges.size}/${BADGES.length}`;
+      pageLbl.textContent = `Kayıt ${idx + 1} / ${entries.length}`;
+      prevBtn.disabled = idx === 0; nextBtn.disabled = idx === entries.length - 1;
+      redrawTrend();
+    }
+
+    const m = openModal({
+      title: endOfDay ? 'Thraphy — Gün Sonu Gelir-Gider Raporu' : 'Thraphy — Gelir-Gider Raporu',
+      className: 'dark', body, allowClose: !endOfDay,
+      onClose: () => { state.reportOpen = false; state.paused = false; },
+    });
+    actions.appendChild(el('button', { className: 'btn btn-save', text: 'Kaydet (JSON)', onClick: saveGame }));
+    actions.appendChild(el('button', { className: 'btn btn-badges', text: `Başarımlar (${state.unlockedBadges.size}/${BADGES.length})`, onClick: openBadges }));
+    if (endOfDay && !state.over) actions.appendChild(el('button', { className: 'btn btn-gold', text: `${Math.floor(state.clock / 60) + 1}. Güne Başla`, onClick: () => { SoundFX.play('click', true); m.close(); } }));
+    else actions.appendChild(el('button', { className: 'btn', text: 'Kapat', onClick: () => { SoundFX.play('click', true); m.close(); } }));
+    renderTrendTabs(); renderPage();
+  }
+
+  /* -------------------- KAYIT / YÜKLEME -------------------- */
+  function sanitizeDaily(raw, fallbackMoney) {
+    const base = newDaily(fallbackMoney);
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      for (const k of Object.keys(base)) { const n = Number.parseInt(raw[k], 10); if (Number.isFinite(n)) base[k] = n; }
+    }
+    return base;
+  }
+
+  function sanitizeHistory(rawHistory) {
+    const cleaned = [];
+    if (!Array.isArray(rawHistory)) return cleaned;
+    for (const item of rawHistory) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const d = sanitizeDaily(item, 0);
+      const gun = Number.parseInt(item.gun != null ? item.gun : cleaned.length + 1, 10);
+      const bitis = Number.parseInt(item.bitis != null ? item.bitis : d.baslangic, 10);
+      if (Number.isFinite(gun) && Number.isFinite(bitis)) cleaned.push(buildSummary(gun, d, String(item.durum || 'Tamamlandı'), bitis));
+    }
+    return cleaned;
+  }
+
+  function sanitizeStats(rawStats, fallbackMoney, history, daily) {
+    const base = createDefaultStats(fallbackMoney);
+    if (rawStats && typeof rawStats === 'object' && !Array.isArray(rawStats)) {
+      for (const k of Object.keys(base)) { const n = Number.parseInt(rawStats[k], 10); if (Number.isFinite(n) && n >= 0) base[k] = n; }
+    }
+    base.maxMoney = Math.max(base.maxMoney, fallbackMoney);
+    base.maxProfitStreak = Math.max(base.maxProfitStreak, computeBestProfitStreak(history));
+    return base;
+  }
+
+  function sanitizeBadges(rawBadges) {
+    const map = new Map();
+    if (!Array.isArray(rawBadges)) return map;
+    for (const entry of rawBadges) {
+      if (typeof entry === 'string' && BADGE_MAP.has(entry)) map.set(entry, { id: entry, day: 1, unlockedAt: '' });
+      else if (entry && typeof entry === 'object' && BADGE_MAP.has(entry.id)) map.set(entry.id, { id: entry.id, day: Math.max(1, Number.parseInt(entry.day || 1, 10) || 1), unlockedAt: String(entry.unlockedAt || '') });
+    }
+    return map;
+  }
+
+  function serializeGameData() {
+    const seatMap = new Map();
+    state.seats.forEach((s, i) => { if (s.user) seatMap.set(s.user, i); });
+    return {
+      version: 1, money: state.money, income: state.income, expense: state.expense, clock: state.clock, over: state.over,
+      games: [...state.games].sort(), stock: { ...state.stock }, daily: { ...state.daily }, history: [...state.history], stats: { ...state.stats },
+      badges: [...state.unlockedBadges.values()],
+      seats: state.seats.map((s) => ({ kind: s.kind, broken: Boolean(s.broken), level: Number(s.level), user: s.user ? { ...s.user } : null })),
+      questions: state.questions.filter(([p]) => seatMap.has(p)).map(([p, q]) => [seatMap.get(p), q]),
+      orders: state.orders.filter(([p]) => seatMap.has(p)).map(([p, it]) => [seatMap.get(p), it]),
+    };
+  }
+
+  function applySaveData(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Kayıt biçimi geçersiz.');
+    for (const req of ['money', 'clock', 'seats', 'games', 'stock']) if (!(req in data)) throw new Error(`Eksik alan: ${req}`);
+    const newMoney = Number.parseInt(data.money, 10);
+    const newGames = new Set(Array.isArray(data.games) ? data.games.filter((g) => Object.prototype.hasOwnProperty.call(CATALOG, g)) : []);
+    if (!newGames.size) { newGames.add('Counter-Strike 1.6'); newGames.add('PES 4'); }
+    const newStock = {};
+    for (const k of Object.keys(MENU)) newStock[k] = Math.max(0, Number.parseInt(data.stock[k] != null ? data.stock[k] : 5, 10) || 0);
+    const newSeats = data.seats.slice(0, 12).map((rs) => ({
+      kind: rs.kind === 'PS2' ? 'PS2' : 'PC',
+      broken: Boolean(rs.broken),
+      level: Math.max(1, Math.min(3, Number.parseInt(rs.level || 1, 10) || 1)),
+      user: (rs.user && !rs.broken) ? {
+        name: String(rs.user.name || 'Müşteri'), color: safeHex(String(rs.user.color || '#426da0')),
+        mood: Math.max(0, Math.min(100, Number.parseInt(rs.user.mood || 75, 10) || 0)),
+        time: Math.max(1, Number.parseInt(rs.user.time || 10, 10) || 1),
+        game: Object.prototype.hasOwnProperty.call(CATALOG, rs.user.game) ? rs.user.game : [...newGames][0],
+        speech: String(rs.user.speech || ''),
+      } : null,
+    }));
+    const newQuestions = Array.isArray(data.questions) ? data.questions.filter(([i, q]) => newSeats[i] && newSeats[i].user && VALID_QUESTIONS.includes(q)).map(([i, q]) => [newSeats[i].user, q]) : [];
+    const newOrders = Array.isArray(data.orders) ? data.orders.filter(([i, it]) => newSeats[i] && newSeats[i].user && Object.prototype.hasOwnProperty.call(MENU, it)).map(([i, it]) => [newSeats[i].user, it]) : [];
+    closeAllModals(); clearToasts();
+    state.money = newMoney; state.income = Number.parseInt(data.income || 0, 10) || 0; state.expense = Number.parseInt(data.expense || 0, 10) || 0;
+    state.clock = Math.max(0, Number.parseInt(data.clock || 0, 10) || 0); state.over = data.over != null ? Boolean(data.over) : newMoney < 0;
+    state.games = newGames; state.stock = newStock; state.seats = newSeats; state.people = newSeats.map((s) => s.user).filter(Boolean);
+    state.questions = newQuestions; state.orders = newOrders;
+    state.daily = sanitizeDaily(data.daily, newMoney); state.history = sanitizeHistory(data.history);
+    state.stats = sanitizeStats(data.stats, newMoney, state.history, state.daily);
+    state.unlockedBadges = sanitizeBadges(data.badges); state.unseenBadges = 0; state.paused = false;
+    checkBadges(true); ChiptuneMusic.sync();
+  }
+
+  function autoSave(force = false) {
+    if ((!state.autoSave && !force) || !state.daily || !state.seats.length) return;
+    try {
+      const now = new Date();
+      localStorage.setItem(AUTO_SAVE_KEY, JSON.stringify({ version: 1, savedAt: now.toISOString(), game: serializeGameData() }));
+      state.storageError = false; state.lastSavedAt = formatTimeNow(now); updateAutoSaveChip();
+    } catch { state.storageError = true; updateAutoSaveChip(); }
+  }
+
+  function clearAutoSave() {
+    state.lastSavedAt = null;
+    try { localStorage.removeItem(AUTO_SAVE_KEY); state.storageError = false; } catch { state.storageError = true; }
+    updateAutoSaveChip();
+  }
+
+  function loadAutoSave() {
+    try {
+      const raw = localStorage.getItem(AUTO_SAVE_KEY); if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      applySaveData(parsed && parsed.game ? parsed.game : parsed);
+      if (parsed && parsed.savedAt) { const dt = new Date(parsed.savedAt); state.lastSavedAt = Number.isNaN(dt.getTime()) ? null : formatTimeNow(dt); }
+      render();
+      setLog(`Otomatik kayıt yüklendi! Gün ${Math.floor(state.clock / 60) + 1}, Kasa: ${state.money} TL`);
+      return true;
+    } catch { return false; }
+  }
+
+  function saveGame() {
+    try {
+      const blob = new Blob([JSON.stringify(serializeGameData(), null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = el('a', { href: url, download: 'thraphy_kayit.json' });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      autoSave(); SoundFX.play('save', true); setLog('Oyun kaydedildi: thraphy_kayit.json');
+    } catch (err) { SoundFX.play('error', true); showNotice('Hata', err.message); }
+  }
+
+  function loadGameFromFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        applySaveData(JSON.parse(String(reader.result))); autoSave(); render(); SoundFX.play('load', true);
+        setLog(`Kayıt yüklendi! Gün ${Math.floor(state.clock / 60) + 1}, Kasa: ${state.money} TL`);
+      } catch (err) { SoundFX.play('error', true); showNotice('Yükleme Hatası', err.message); }
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  /* -------------------- OLAY BAĞLAMALARI -------------------- */
+  document.getElementById('btnShop').addEventListener('click', openShop);
+  document.getElementById('btnHardware').addEventListener('click', openHardware);
+  document.getElementById('btnAnswer').addEventListener('click', () => openAnswer());
+  document.getElementById('btnServe').addEventListener('click', () => openServe());
+  document.getElementById('btnCanteen').addEventListener('click', openCanteenShop);
+  document.getElementById('btnRepair').addEventListener('click', () => openRepair());
+  document.getElementById('btnPlay').addEventListener('click', () => openMiniGame());
+  document.getElementById('btnReport').addEventListener('click', () => openReport(false));
+  els.btnBadges.addEventListener('click', openBadges);
+  document.getElementById('btnSave').addEventListener('click', saveGame);
+  document.getElementById('btnLoad').addEventListener('click', () => { SoundFX.play('click', true); els.fileInput.value = ''; els.fileInput.click(); });
+  els.fileInput.addEventListener('change', () => { if (els.fileInput.files && els.fileInput.files[0]) loadGameFromFile(els.fileInput.files[0]); });
+  document.getElementById('btnRestart').addEventListener('click', () => { SoundFX.play('click', true); showConfirm('Thraphy', 'Yeni oyun başlatılsın mı? (Otomatik kayıt ve rozetler sıfırlanır)', () => resetGame(true)); });
+  document.getElementById('btnSettings').addEventListener('click', () => { SoundFX.play('click', true); els.settingsPopover.classList.toggle('open'); });
+  document.getElementById('btnCloseSettings').addEventListener('click', () => els.settingsPopover.classList.remove('open'));
+  document.getElementById('btnDismissRotate').addEventListener('click', () => els.rotateBanner.classList.remove('show'));
+
+  document.querySelectorAll('.cam-btn').forEach((btn) => {
+    btn.addEventListener('click', () => { SoundFX.play('click', true); Cafe3D.setPreset(btn.dataset.cam); });
+  });
+
+  els.btnToggleSound.addEventListener('click', () => {
+    const next = !SoundFX.isEnabled(); SoundFX.setEnabled(next); savePrefs(); updateToggleButtons();
+    if (next) SoundFX.play('click', true);
+  });
+  els.btnToggleAutoSave.addEventListener('click', () => {
+    SoundFX.play('click', true); state.autoSave = !state.autoSave; savePrefs();
+    if (state.autoSave) autoSave(true); updateToggleButtons(); updateAutoSaveChip();
+  });
+  els.btnToggleMusic.addEventListener('click', () => {
+    ChiptuneMusic.setEnabled(!ChiptuneMusic.isEnabled(), true); savePrefs(); updateToggleButtons();
+  });
+  els.musicVol.addEventListener('input', () => {
+    const val = Number(els.musicVol.value); ChiptuneMusic.setVolume(val); els.musicVolLbl.textContent = `${val}%`; savePrefs();
+  });
+  els.btnInstall.addEventListener('click', handleInstallClick);
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autoSave(); ChiptuneMusic.sync(); });
+  window.addEventListener('pagehide', () => autoSave());
+
+  /* -------------------- BAŞLATMA -------------------- */
+  initPWA();
+  loadPrefs();
+  Cafe3D.init();
+  if (!loadAutoSave()) resetGame(false);
+  else { updateToggleButtons(); updateAutoSaveChip(); updateBadgesButton(); Cafe3D.syncSeats(); }
+  applyShortcutAction();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
